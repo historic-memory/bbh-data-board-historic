@@ -1,9 +1,9 @@
 ---
 title: 'WO-01 — Import Missing Refs (Flavor A: observability lintas segmen)'
 description: Tabel generik import_missing_refs + upsert saat validasi impor (4 titik) + API read-only (list & DISTINCT) + panel UI per modul; perilaku baris TIDAK berubah
-status: progress
+status: review
 created: "2026-11-28"
-updated: "2026-11-30"
+updated: "2026-11-29"
 ---
 # WO-01 — Import Missing Refs (Flavor A: observability lintas segmen)
 

@@ -1,7 +1,7 @@
 ---
 title: 'WO-01 — Import Missing Refs (Flavor A: observability lintas segmen)'
 description: Tabel generik import_missing_refs + upsert saat validasi impor (4 titik) + API read-only (list & DISTINCT) + panel UI per modul; perilaku baris TIDAK berubah
-status: review
+status: complete
 created: "2026-11-28"
 updated: "2026-11-29"
 ---
@@ -265,3 +265,19 @@ Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
   dirender walau laporan impor tampil.
 - Data uji (batch cp3-*, resident CP3*, 1 admin + 1 grup uji) dihapus;
   `import_missing_refs` & `wh_import_batches` kembali 0 baris.
+
+## Catatan Manager (review 2026-11-30) — DITERIMA
+
+- Verifikasi independen lulus: 4 commit persis; 4 titik `Record()` terpasang;
+  API live di pusat (200, `distinct` kosong setelah cleanup); route ter-guard
+  (401 tanpa token); permission `importrefs.read` ter-seed (auth v13, current=13);
+  tabel ledger ada & bersih (0 baris).
+- **AC-5 diterima dengan tafsir dev**: setiap impor = `batch_id` baru, jadi
+  kenaikan `occurrences` antar-impor mustahil per kunci; semantik yang benar =
+  agregasi lintas batch via `/distinct` (SUM + batch_count) — dibuktikan dev
+  (2 impor → 1 nilai, SUM 2, batch_count 2). Redaksi AC-5 asli kurang presisi.
+- Deviasi file diresmikan: halaman baru `/residents/template` + `App.tsx` +
+  `navigation/menu.ts` (opsi A yang disetujui owner); perubahan
+  `plugins/ingest` = cleanup test ledger (tanpa FK).
+- Deploy pusat oleh Manager: server direstart dengan binary baru (hasil
+  `build.sh`), healthz 200, fitur live.

@@ -114,7 +114,7 @@ updated: "2026-11-29"
 | CP-1 | T-1 + T-2 + test | output go test | `ff9b64d` |
 | CP-2 | T-3 + T-4 + test + swagger | output go test + swagger diff | `60d5739` |
 | CP-3 | T-5 + build frontend | screenshot panel | `6c96291` |
-| CP-4 | T-6 + checklist AC | daftar AC + `git status --porcelain` | (tanpa kode baru) |
+| CP-4 | T-6 + checklist AC | daftar AC + `git status --porcelain` | `cf8f4ab` |
 
 Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 
@@ -247,12 +247,17 @@ Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 
 ### Bukti
 
+- `docker compose exec app go test ./plugins/... -count=1` (2× berturut) → hanya
+  `plugins/pages TestProxyPath` FAIL (pre-existing).
 - `docker compose exec app go test ./plugins/importrefs/... -count=1` → ok
   (handlers/services/schema); `./plugins/{warehouse,hsh,sec,resident}/...` → ok.
-- `go test ./plugins/...` → hanya `plugins/pages TestProxyPath` FAIL
-  (pre-existing, tidak terkait). Catatan: `sec TestUpsertEntryDefaultsToUnknown`
-  sempat merah karena sisa data uji `sec_periods` kode `2097-*` di DB dev —
-  setelah dibersihkan hijau (bukan regresi kode).
+- Catatan kebersihan: tabel `import_missing_refs` tanpa FK ke tabel staging,
+  jadi cleanup test importer (wh/hsh/sec/resident + ingest) kini juga menghapus
+  ledger per batch (`cf8f4ab`). Tanpa itu sisa baris `kategori_hantu` /
+  `perabot-dapur` tertinggal di DB dev.
+- Catatan flake lama: `sec TestUpsertEntryDefaultsToUnknown` merah bila
+  `sec_periods` kode `2096-2099` sudah terisi sisa run sebelumnya (UNIQUE
+  `sec_periods_code_key`). Test ledger sec karena itu memakai 2094/2095.
 - `bash build.sh` → BUILD OK; swagger **143 path / 211 ops** (+2 path baru),
   `--verify-docs` regenerasi identik.
 - Browser (build `/app/` :8082): warehouse 2 refs/3 baris, hsh 1/2, sec 1/1,

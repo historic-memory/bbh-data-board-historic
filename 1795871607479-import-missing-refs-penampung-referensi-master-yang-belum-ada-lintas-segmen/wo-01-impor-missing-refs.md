@@ -109,12 +109,12 @@ updated: "2026-11-30"
 
 ## Checkpoint & commit
 
-| CP | Isi | Bukti |
-|---|---|---|
-| CP-1 | T-1 + T-2 + test | output go test |
-| CP-2 | T-3 + T-4 + test + swagger | output go test + swagger diff |
-| CP-3 | T-5 + build frontend | screenshot panel |
-| CP-4 | T-6 + checklist AC | daftar AC + `git status --porcelain` |
+| CP | Isi | Bukti | Commit |
+|---|---|---|---|
+| CP-1 | T-1 + T-2 + test | output go test | `ff9b64d` |
+| CP-2 | T-3 + T-4 + test + swagger | output go test + swagger diff | `60d5739` |
+| CP-3 | T-5 + build frontend | screenshot panel | `ac2b48c` |
+| CP-4 | T-6 + checklist AC | daftar AC + `git status --porcelain` | (tanpa kode baru) |
 
 Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 

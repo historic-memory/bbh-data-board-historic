@@ -1,9 +1,9 @@
 ---
 title: 'WO-01 — Import Missing Refs (Flavor A: observability lintas segmen)'
 description: Tabel generik import_missing_refs + upsert saat validasi impor (4 titik) + API read-only (list & DISTINCT) + panel UI per modul; perilaku baris TIDAK berubah
-status: planned
+status: progress
 created: "2026-11-28"
-updated: "2026-11-28"
+updated: "2026-11-30"
 ---
 # WO-01 — Import Missing Refs (Flavor A: observability lintas segmen)
 
@@ -133,3 +133,130 @@ Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 - Deploy pusat: build binary + restart container + start server manual
   (idle-by-design) — dijalankan Manager.
 - Deploy 4 cabang menyusul dengan prosedur 4 tahap yang sudah ada.
+
+## Catatan Implementasi (Dev)
+
+### CP-1 — plugin `importrefs` + integrasi warehouse/hsh/sec
+
+1. `plugins/importrefs/migrations/postgres/2026_11_30_100000_create_import_missing_refs.up.sql:1`
+   — buat tabel `import_missing_refs` + `UNIQUE (plugin, batch_id, kind, value)`
+   + index bantu (`batch`, `kind+value`), **tanpa FK** ke batch plugin lain.
+   Kenapa: batch_id hidup di tabel staging tiap plugin (`wh_import_batches.id`
+   dst.) sehingga FK lintas plugin mustahil — konsekuensinya baris refs
+   di-`DELETE` manual bila batch dibersihkan (dilakukan saat cleanup uji).
+2. `plugins/importrefs/migrations/postgres/2026_11_30_100000_create_import_missing_refs.up.sql:20`
+   — tabel dibuat di migrasi, **bukan** AutoMigrate. Kenapa: pola
+   `create_wh_import_tables` (batas prinsip #4) + paritas `fields.yaml`.
+3. `plugins/importrefs/schema/fields.yaml:1`
+   — deklarasi tabel + enum `missing_ref_plugin` (warehouse/hsh/sec/resident).
+   Kenapa: paritas `TestFieldsMatchMigration` di `schema_test.go:1` akan gagal
+   bila DDL dan fields.yaml menyimpang.
+4. `plugins/importrefs/services/service.go:74` — `upsertSQL`:
+   `ON CONFLICT (plugin, batch_id, kind, value) DO UPDATE SET occurrences =
+   occurrences + 1, last_seen_at = NOW()`. Kenapa: satu impor file = satu
+   batch_id, jadi DISTINCT per batch akurat dan nilai yang sama dalam satu
+   berkas tidak menggandakan baris (AC-5, UNIQUE terbukti).
+5. `plugins/importrefs/services/service.go:92` — `Record(tx, plugin, batchID,
+   kind, value)`: trim nilai, **abaikan kosong**, nil-safe, dan **tidak pernah
+   membuat master baru**. Kenapa: batas prinsip #1/#2 — WO ini hanya MENAMBAH
+   pencatatan; auto-create tetap dilarang (O-2).
+6. `plugins/importrefs/services/service.go:160` — `Distinct(plugin, kind,
+   batchID)` `GROUP BY kind, value` + `SUM(occurrences)` +
+   `COUNT(DISTINCT batch_id)`; `batch_id` opsional. Kenapa: inilah "WHERE
+   DISTINCT"-nya (AC-4) sekaligus sumber data panel per batch (CP-3).
+7. `plugins/importrefs/services/service.go:113` — `Filter.Validate()` menolak
+   `plugin` di luar `ValidPlugins`. Kenapa: fail-closed; plugin tak dikenal
+   bukan "kosong" tapi salah pakai API (400, bukan 200 kosong).
+8. `plugins/importrefs/handlers/handlers.go:49` — `newListResponse` memaksa
+   `items` jadi `[]` saat kosong. Kenapa: kontrak API repo (temuan WO-05
+   resident: `null` bikin UI `map` meledak).
+9. `plugins/importrefs/plugin.go:71` — dua route **read-only**
+   (`/admin/import-refs`, `/admin/import-refs/distinct`) dijaga
+   `middleware.RequirePermission(authSvc, "importrefs.read")`. Kenapa: batas
+   prinsip #3 (tanpa endpoint mutasi) + guard di server, bukan hanya menu.
+10. `plugins/auth/migrations/postgres/2026_11_30_100100_add_importrefs_permissions.up.sql:1`
+    — seed `importrefs.read` + grant ke `admin` & `viewer`. Kenapa: permission
+    WAJIB di-seed lewat plugin `auth`, bukan plugin fitur (gotcha repo: tanpa
+    seed semua route 403 fail-closed).
+11. `plugins/warehouse/services/import.go:277` — pada cabang tolak gudang asing
+    (`warehouseID == ""`) panggil `Record(..., KindWarehouse, warehouseName)`.
+    Kenapa: O-2 gudang asing tetap **rejected** dengan pesan yang sama; hanya
+    ditambah pencatatan (AC-1).
+12. `plugins/hsh/services/import.go:342` + `:358` — helper
+    `recordMissingCategory` / `categoryExists`. Kenapa: penolakan hsh terjadi
+    di **fasa 1** (validator `in_reference: [categories]`), sedangkan transaksi
+    hanya ada di fasa 2 — jadi pencatatan dilakukan saat memindai baris
+    invalid di fasa 2, dan `categoryExists` mencegah pencatatan palsu bila
+    kategori sebenarnya ada.
+13. `plugins/sec/services/import.go:344` + `:360` — pola kembar hsh untuk
+    `sec_categories`. Kenapa: menjaga kedua importer identik supaya perbaikan
+    berikutnya tidak menyimpang.
+
+### CP-2 — integrasi resident + API + swagger
+
+14. `plugins/resident/services/import.go:634` — `resolveFacilityID` kini
+    mengembalikan `(*string, string)` (id, hint tak cocok); hint dicatat
+    sebagai `KindAliasFacility`. Kenapa: WO menulis "alias → NULL"; petakan ke
+    field aktual = alias **fasilitas** (kolom Keterangan, D-2). Baris tetap
+    **created** dengan `facility_id` NULL — bukan penolakan (AC-3).
+15. `plugins/resident/services/import.go:560,597,623` — `batchID` diteruskan ke
+    `createImportedResident`/`maybeCreateBirthRecord`. Kenapa: `Record` butuh
+    batch_id, dan respons impor resident sudah membawa `batch_id` (tidak perlu
+    ubah kontrak).
+16. `plugins/importrefs/handlers/handlers.go:102` — `Distinct` menerima
+    `batch_id` opsional. Kenapa: panel UI harus menampilkan refs **dari batch
+    yang baru diimpor** (bukan akumulasi semua batch modul itu).
+17. `plugins/importrefs/handlers/handlers_test.go:1` — test list/distinct:
+    array tidak `null`, plugin tak dikenal → 400, agregasi occurrences. Kenapa:
+    mengunci kontrak sebelum UI bergantung padanya.
+
+### CP-3 — panel UI 4 modul
+
+18. `sub_app/webapp/src/components/MissingRefsPanel.tsx:1` — panel ber-guard
+    `hasPermission('importrefs.read')`, tidak dirender tanpa izin **atau** tanpa
+    `batchId`; `data-testid="missing-refs-panel"` +
+    `missing-refs-row-{kind}-{hash}`. Kenapa: fail-closed di UI (N-10: hide ≠
+    security, otorisasi nyata tetap backend), dan testid sesuai WO.
+19. `sub_app/webapp/src/api/importrefs.ts:1` — `listDistinctMissingRefs(plugin,
+    batchId)`. Kenapa: satu modul API per plugin (pola `api/wh.ts`, `api/hsh.ts`)
+    sehingga tidak ada duplikasi tipe di 4 halaman.
+20. `sub_app/webapp/src/pages/admin/residents/TemplatePage.tsx:1` +
+    `src/App.tsx:76` + `src/navigation/menu.ts:39` — halaman `/residents/template`
+    baru (unduh template, uji + umpan balik, uji kering/impor, laporan, panel).
+    Kenapa: **tidak ada UI impor resident sebelumnya** (hanya unduh dari
+    Dashboard, impor via API/Bruno), sehingga panel tidak punya tempat tampil.
+    Rute didaftarkan SEBELUM `/residents/:id` agar segmen statis menang.
+
+### Catatan penyimpangan / tafsir AC (wajib dibaca reviewer)
+
+- **AC-5**: setiap kali impor dijalankan, importer membuat **batch_id baru**
+  (perilaku lama, tidak diubah). Jadi "occurrences bertambah saat impor ulang"
+  TIDAK bisa terjadi pada kunci `(plugin, batch_id, kind, value)`. Yang
+  dibuktikan: (a) dalam satu batch, nilai yang sama berulang → 1 baris dengan
+  `occurrences = n` (UNIQUE + upsert terbukti); (b) lintas batch,
+  `distinct` mengembalikan **satu** nilai dengan `SUM(occurrences)` dan
+  `batch_count > 1`, tanpa baris ganda. Diuji di
+  `plugins/hsh/services/importrefs_db_test.go` + verifikasi manual 2× impor
+  `wh-import-gudang-asing.csv` (2 batch, 1 nilai, rows=2/SUM=2).
+- **hsh/sec**: pencatatan dilakukan di transaksi fasa 2 dengan memindai baris
+  yang sudah ditolak fasa 1 (WO menunjuk `import.go:25` yang ternyata komentar).
+  Perilaku & pesan penolakan tidak berubah.
+- **resident**: UI impor dibangun baru (opsi A hasil klarifikasi), menyentuh
+  `App.tsx` + `navigation/menu.ts` di luar daftar TOUCH awal WO — disetujui
+  owner sebelum eksekusi.
+
+### Bukti
+
+- `docker compose exec app go test ./plugins/importrefs/... -count=1` → ok
+  (handlers/services/schema); `./plugins/{warehouse,hsh,sec,resident}/...` → ok.
+- `go test ./plugins/...` → hanya `plugins/pages TestProxyPath` FAIL
+  (pre-existing, tidak terkait). Catatan: `sec TestUpsertEntryDefaultsToUnknown`
+  sempat merah karena sisa data uji `sec_periods` kode `2097-*` di DB dev —
+  setelah dibersihkan hijau (bukan regresi kode).
+- `bash build.sh` → BUILD OK; swagger **143 path / 211 ops** (+2 path baru),
+  `--verify-docs` regenerasi identik.
+- Browser (build `/app/` :8082): warehouse 2 refs/3 baris, hsh 1/2, sec 1/1,
+  resident 1/2; akun tanpa `importrefs.read` → endpoint 403 & panel tidak
+  dirender walau laporan impor tampil.
+- Data uji (batch cp3-*, resident CP3*, 1 admin + 1 grup uji) dihapus;
+  `import_missing_refs` & `wh_import_batches` kembali 0 baris.

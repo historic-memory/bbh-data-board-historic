@@ -152,3 +152,128 @@ Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 - Deploy 4 cabang: prosedur 4 tahap — dan **migrasi wajib
   `migrate up --plugin all`** (lesson 2026-11-30: `--plugin` default `core`,
   migrasi plugin TIDAK ikut perintah polos).
+
+---
+
+## Lampiran Teknis (Source Map — verified 2026-11-30, commit `cf8f4ab`)
+
+> Semua baris/signature di bawah SUDAH diverifikasi di source. Dev tinggal
+> mengikuti — tidak perlu eksplorasi ulang.
+
+### A. Peta backend
+
+| Fungsi/objek | Lokasi | Peran dalam retry |
+|---|---|---|
+| `(s *Service) ImportTemplate(name string, data []byte, opts ImportOptions)` | `plugins/warehouse/services/import.go:109` | entry impor (fasa 1+2) — TIDAK diubah |
+| `(s *Service) commitImport(batch *model.ImportBatch, staged []*model.ImportRow, report *ImportResult) (string, error)` | warehouse `:246`, hsh `:208`, sec `:210` | **fasa 2, satu transaksi** — refactor: pecah loop per-baris jadi fungsi reusable `commitRow(tx, batch, row, line, report) bool` agar bisa dipanggil ulang untuk subset |
+| `(s *Service) finishImport(batch, report, status, failure)` wh `:389`; `finishBatch` hsh `:299` sec `:301`; `finishImportBatch` resident `:421` | finalisasi summary batch — panggil ulang setelah retry |
+| `resolveWarehouse(tx, name) (string, string, error)` | wh `:438` | returns `warehouseID==""` saat tak ada → titik tolak O-2 (`:266-269`) + `Record()` (`:277`) |
+| `recordMissingCategory(tx, batchID, row)` | hsh `:342`, sec `:344` | pemanggil ledger kategori |
+| `(s *Service) commitImport(sch, batch, staged []*stagedResident, report, opts)` | resident `:289` | signature BERBEDA (schema + stagedResident) — retry resident ikuti bentuk ini |
+| `dedupKeyResident(nik, name, birthDate)` | resident `:479` | kunci aman UPDATE (tanpa insert baru) |
+| `(s *Service) GetImportBatch(id)` | wh `:617` | pola membaca ulang batch+report — model untuk `RetryBatch` |
+| `Record(tx, plugin, batchID, kind, value string) error` | `plugins/importrefs/services/service.go:92` | helper upsert ledger — dipanggil ulang saat retry |
+| `(s *Service) List(f Filter)` `:133`, `(s *Service) Distinct(plugin, kind, batchID)` `:160` | importrefs service | existing read API |
+| Model baris | `model.ImportRow` (`action`, `valid`, `reason`, `raw` kolom) | seleksi unresolved: `action='rejected' AND valid=true` |
+| Konstanta action | wh `services/import.go:33-37`: `pending/created/updated/skipped/rejected` | pakai `ImportActionRejected` saat still-missing |
+
+**Seleksi baris unresolved (SQL mental):**
+
+```sql
+-- wh/hsh/sec: baris fasa-2 yang ditolak O-2/kategori (valid=TRUE — error
+-- fasa-1 valid=false adalah kesalahan struktural, BUKAN retryable!)
+SELECT * FROM <plugin>_import_rows
+ WHERE batch_id = :batch AND action = 'rejected' AND valid = true;
+-- resident: baris committed yang facility-nya NULL (join/detail via kolom
+-- fasilitas di resident_import_rows — verifikasi kolom saat implementasi)
+```
+
+### B. Skeleton endpoint (Go)
+
+```go
+// plugins/importrefs/services/retry.go (baru)
+type RetryResult struct {
+    Resolved      int                     `json:"resolved"`
+    StillMissing  int                     `json:"still_missing"`
+    MissingRefs   []model.MissingRef      `json:"missing_refs"`
+}
+
+// RetryBatch dipanggil handler; dispatch per plugin.
+func (s *Service) RetryBatch(plugin, batchID string) (*RetryResult, error) {
+    if !isKnownPlugin(plugin) { return nil, ErrUnknownPlugin }
+    // 1. reset ledger batch (occurrences = run terakhir)
+    if err := s.db.Exec(`DELETE FROM import_missing_refs WHERE plugin = ? AND batch_id = ?`,
+        plugin, batchID).Error; err != nil { return nil, err }
+    // 2. dispatch ke re-run fasa-2 milik plugin (injeksi via RegisterServices
+    //    atau func-field yang di-set server boot — ikuti pola wiring existing)
+    ...
+}
+
+// handler — ikuti gaya List/Distinct di plugins/importrefs/handlers/handlers.go
+// POST /api/admin/import-refs/:plugin/:batch_id/retry
+// guard: middleware.RequirePermission(authSvc, "importrefs.retry")
+```
+
+**Wiring:** `Retryer` interface kecil di `importrefs` (`RegisterRetryer(plugin string, fn func(batchID string) (*RetryResult, error))`) — 4 importer mendaftarkan diri di `RegisterServices`-nya (pola mirip `services.SetTokenAuth` di auth plugin). JANGAN import silang antar plugin.
+
+### C. Migrasi auth v14 — file lengkap (pola v13)
+
+`plugins/auth/migrations/postgres/2026_11_30_110000_add_importrefs_retry_permission.up.sql`
+
+```sql
+INSERT INTO permissions (key, name) VALUES
+    ('importrefs.retry', 'Run ulang batch impor yang referensinya belum lengkap')
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO group_permissions (group_id, permission_key)
+SELECT g.id, p.key FROM groups g JOIN permissions p ON p.key = 'importrefs.retry'
+ WHERE g.key = 'admin' ON CONFLICT DO NOTHING;
+```
+
+(+ `.down.sql` DELETE kebalikannya; daftarkan di `fields.yaml` schema plugin auth
+— paritas `TestFieldsMatchMigration`; NAIKKAN versi: auth v13 → v14.)
+
+### D. Frontend (file verified)
+
+```ts
+// sub_app/webapp/src/api/importrefs.ts — tambah:
+export async function retryBatch(plugin: MissingRefPlugin, batchId: string) {
+  const res = await apiLocal.post(
+    `/api/admin/import-refs/${plugin}/${batchId}/retry`)
+  return res.data as { resolved: number; still_missing: number }
+}
+```
+
+```tsx
+// components/MissingRefsPanel.tsx — props existing:
+//   MissingRefsPanelProps { plugin, batchId, title }  (baris :28, :46)
+// tombol (hanya bila hasPermission('importrefs.retry') — pola useAuth existing):
+<button data-testid="missing-refs-retry" onClick={onRetry}
+        disabled={busy || items.length === 0}>Run ulang batch</button>
+<div data-testid="missing-refs-retry-result">{resultText}</div>
+```
+
+### E. Test plan (nama + lokasi, pola existing)
+
+| Test | File | Pola acuan |
+|---|---|---|
+| `TestRetryWarehouseResolvesRejectedRows` | `plugins/warehouse/services/import_retry_db_test.go` | tiru setup `service_db_test.go` importrefs (`newTestService`/`cleanupBatch`) |
+| `TestRetryKeepsStillMissingRowsRejected` | idem | ledger occurrences = run terakhir |
+| `TestRetryIdempotentNoDuplicates` | idem | run 2× → count stabil |
+| `TestRetryHshSecCategories` | `plugins/{hsh,sec}/services/...` | tiru `TestImportLedgerUnknownCategoryRecorded` |
+| `TestRetryResidentFillsNullFacility` | `plugins/resident/services/...` | tiru `TestResidentImportUnknownFacilityRecorded` |
+| `TestRetryRequiresPermission` | `plugins/importrefs/handlers/handlers_test.go` | tiru `setup(t, query)` + `TestListRejectsUnknownPlugin` |
+
+### F. Gotchas (baca sebelum koding!)
+
+1. `commitImport` me-mutasi `report.Rows` via `lineOf` map — retry butuh
+   **report baru** untuk subset baris (jangan reuse report impor awal).
+2. Baris `valid=false` (tolak fasa-1: baris rusak/kolom wajib kosong) **BUKAN
+   retryable** — selamanya rejected; retry hanya `action='rejected' AND valid=true`.
+3. `finishImport/finishBatch` menghitung ulang summary — panggil setelah retry
+   agar counter batch akurat.
+4. Ledger: reset dulu (`DELETE ... plugin+batch_id`) sebelum re-scan — kalau
+   tidak, occurrences menumpuk antar-retry (AC-3).
+5. `visit` TIDAK ikut (visitor auto-create — tidak ada missing refs).
+6. Route baru menambah path GIN — jalankan `build.sh` agar swagger +2 op.
+7. Deploi cabang: `migrate up --plugin all` (lesson 2026-11-30).

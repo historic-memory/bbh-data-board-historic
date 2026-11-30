@@ -1,7 +1,7 @@
 ---
 title: 'WO-02 — Flavor B: baris gagal parkir di batch + tombol Run ulang'
 description: 'Retry batch: baris rejected (wh/hsh/sec) & resident facility-NULL diproses ulang setelah master dibuatkan — endpoint POST retry + tombol di panel; perilaku impor awal tidak berubah'
-status: planned
+status: review
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
@@ -152,6 +152,127 @@ Commit per CP: `feat(importrefs): CP-x ...` (lokal, **JANGAN push**).
 - Deploy 4 cabang: prosedur 4 tahap — dan **migrasi wajib
   `migrate up --plugin all`** (lesson 2026-11-30: `--plugin` default `core`,
   migrasi plugin TIDAK ikut perintah polos).
+
+---
+
+## Catatan Implementasi (Dev)
+
+Status: **selesai** — 4 commit lokal (`cd5ef67`, `a36bd1c`, `7b41021`, `0306553`), belum di-push.
+
+### Deviasi yang disengaja (1 buah)
+
+**hsh/sec memilih baris retry berdasarkan `action='rejected'`, bukan
+`action='rejected' AND valid=true`.**
+
+WO-02 §Semantik retry menyebut "baris ber-status `rejected`". Untuk hsh/sec,
+kategori yang tidak dikenal ditolak di **FASA 1** oleh validator
+`in_reference: [categories]`, sehingga barisnya `valid=false` + `action=rejected`.
+Kalau retry dibatasi `valid=true`, tidak ada satu pun baris kategori-hilang yang
+bisa diproses ulang — inti AC-2/AC-3 hsh/sec tidak mungkin tercapai. Karena itu
+seleksi memakai `action='rejected'` saja, dan sebelum baris diproses ulang
+kolom non-master (periode/satuan/status/nama item) divalidasi ulang dari data
+staging; BUKAN dari berkas (berkas sudah tidak disimpan). Kategori adalah
+satu-satunya referensi yang bisa "berubah" antara impor dan retry.
+
+### File yang diubah/ditambah per CP
+
+**CP-1 (`cd5ef67`)** — dispatcher + endpoint + warehouse
+
+| Berkas | Isi |
+|---|---|
+| `plugins/importrefs/services/retry.go` (baru) | `ErrBatchNotFound`, `ErrRetryUnsupported`, `RetryOutcome`, `RetryFunc`, `RegisterRetryer` (registry RWMutex), `ResetBatch`, `(*Service) RetryBatch` (satu transaksi: snapshot → reset → retryer → aggregate), `ledgerSnapshot`, `retryRefs` |
+| `plugins/importrefs/handlers/handlers.go` | `RetryResponse` (`resolved`/`still_missing`/`missing_refs`) + `(*Handler) Retry` + swagger godoc; `writeError` memetakan `ErrBatchNotFound`→404, `ErrInvalid`/`ErrRetryUnsupported`→400 |
+| `plugins/importrefs/plugin.go` | `retry := RequirePermission(authSvc,"importrefs.retry")`; `POST /admin/import-refs/:plugin/:batch_id/retry` |
+| `plugins/auth/migrations/postgres/2026_11_30_110000_add_importrefs_retry_permission.{up,down}.sql` | seed `importrefs.retry` → group `admin` (`ON CONFLICT DO NOTHING`) |
+| `plugins/warehouse/services/import.go` | `commitImport` dipecah: loop → `commitRowTx` + `tallyAction` (fasa 2 satu sumber kebenaran) |
+| `plugins/warehouse/services/import_retry.go` (baru) | `RetryImportBatch`, `persistRetryRow`, `mergeNewMastersTx`, `refreshBatchCountersTx` |
+| `plugins/warehouse/plugin.go` | `importrefs.RegisterRetryer(PluginWarehouse, svc.RetryImportBatch)` |
+| `plugins/warehouse/services/import_retry_db_test.go` (baru) | 4 test (AC-2, AC-3, AC-6, batch tak dikenal) |
+| `plugins/importrefs/handlers/handlers_retry_test.go` (baru) | 3 test (400 plugin, 404 batch, bentuk respons) |
+
+**CP-2 (`a36bd1c`)** — hsh, sec, resident
+
+| Berkas | Isi |
+|---|---|
+| `plugins/hsh/services/import.go` | `commitImport` → `commitRowTx` + `tallyAction` |
+| `plugins/hsh/services/import_retry.go` (baru) | `RetryImportBatch`, `retryRowTx` (kategori → `retryFieldProblem` → `commitRowTx`), `unitKnown`, `committedSeenTx`, `persistRetryRow`, `refreshBatchCountersTx` |
+| `plugins/hsh/plugin.go` | `RegisterRetryer(PluginHSH, …)` |
+| `plugins/hsh/services/import_retry_db_test.go` (baru) | 2 test (AC-2, AC-3) |
+| `plugins/sec/services/import.go` | mirror refactor hsh |
+| `plugins/sec/services/import_retry.go` (baru) | mirror hsh (`sec_categories`, `PluginSec`) |
+| `plugins/sec/plugin.go` | `RegisterRetryer(PluginSec, …)` |
+| `plugins/sec/services/import_retry_db_test.go` (baru) | 2 test (AC-2, AC-3) |
+| `plugins/resident/services/import_retry.go` (baru) | `RetryImportBatch` (facility-only), `fillFacilityTx` (`UPDATE birth_records … WHERE facility_id IS NULL`), `rowReferencesValue` (cocokkan sel `raw`), `facilityIDByHintTx`, `derefTime` |
+| `plugins/resident/plugin.go` | `RegisterRetryer(PluginResident, …)` |
+| `plugins/resident/services/import_retry_db_test.go` (baru) | 2 test (AC-4 + AC-3) |
+| `plugins/importrefs/services/retry.go` | `RetryFunc` + parameter `previous []model.MissingRef` (snapshot ledger sebelum reset) — **dibutuhkan resident** karena `resident_import_rows` tidak menyimpan kolom fasilitas |
+| `plugins/importrefs/handlers/handlers_retry_test.go`, `plugins/warehouse/services/import_retry.go` | menyesuaikan signature baru |
+
+**CP-3 (`7b41021`)** — UI
+
+| Berkas | Isi |
+|---|---|
+| `sub_app/webapp/src/api/importrefs.ts` | `retryBatch(plugin, batchId)`, `RetryMissingRef`, `RetryBatchResult` |
+| `sub_app/webapp/src/components/MissingRefsPanel.tsx` | tombol `missing-refs-retry` (hanya bila `hasPermission('importrefs.retry')`), konfirmasi → panggil → tampilkan `missing-refs-retry-result` ("N baris masuk, M masih menunggu" + daftar) → `load()` ulang; error terpisah di `missing-refs-retry-error` |
+
+Tidak ada halaman template yang perlu disentuh: keempatnya sudah memount panel,
+dan tombol hidup dari izin.
+
+**CP-4 (`0306553`)** — build + bug yang ketemu saat verifikasi live
+
+| Berkas | Isi |
+|---|---|
+| `plugins/{warehouse,hsh,sec}/services/import_retry.go` | kosongkan `row.Reason`/`row.Message` sebelum baris diproses ulang — baris yang berhasil tidak lagi membawa alasan penolakan lama (panel/ekspor membaca `reason` sebagai "masih menunggu") |
+| `plugins/warehouse/services/import_retry_db_test.go` | assertion: baris resolved wajib ber-`reason` kosong |
+
+### Keputusan desain penting
+
+1. **Arah dependensi dibalik.** Importer sudah mengimpor `importrefs`, jadi
+   `importrefs` tidak boleh mengimpor importer. Solusinya registry
+   `RegisterRetryer(plugin, fn)` yang diisi tiap importer saat
+   `RegisterServices` (boot), mengikuti pola `services.SetTokenAuth` di auth.
+2. **`previous` snapshot.** Resident butuh isi ledger run sebelumnya untuk tahu
+   nilai fasilitas mana yang harus di-resolve (tidak ada kolom fasilitas di
+   staging). Snapshot diambil di dalam transaksi retry, SEBELUM `ResetBatch`.
+3. **Resident tidak pernah INSERT.** Hanya `UPDATE birth_records SET
+   facility_id` untuk baris yang masih NULL, ditautkan lewat `dedupKeyResident`
+   (NIK atau nama+tanggal lahir). Kunci yang sama dengan impor → mustahil
+   menambah resident (AC-4).
+4. **Batch dry-run ditolak (400).** Dry run tidak pernah menulis master;
+   retry-nya akan menulis data yang secara eksplisit tidak diminta operator.
+5. **Counter batch dihitung ulang dari staging** (`COUNT(*) FILTER`), bukan dari
+   report subset — supaya angka batch tetap benar walau hanya sebagian baris
+   yang diproses.
+
+### Bukti verifikasi
+
+- `docker compose exec app bash build.sh` → `BUILD OK`; swagger **144 path /
+  212 operasi**, `POST /api/admin/import-refs/{plugin}/{batch_id}/retry` ada.
+- `go test ./plugins/...` → hijau kecuali 2 kegagalan **pre-existing** yang
+  terbukti gagal juga tanpa perubahan WO-02:
+  `plugins/pages TestProxyPath` dan
+  `plugins/resident/services TestGenerateResidentCodeSequenceAndGaps`
+  (constraint `residents_resident_code_key` dari data seed lama).
+- Live (server lokal, `root@admin.local`):
+  - tanpa token → **401**; viewer-only (`wo02viewer@test.local`, grup `viewer`)
+    → **403** `izin ditolak: butuh importrefs.retry`; plugin tak dikenal →
+    **400**; batch tak dikenal → **404** (AC-5).
+  - wh: impor dengan gudang hantu → `rejected 1` (perilaku lama utuh, AC-1/AC-7)
+    → buat gudang → retry → `resolved 1, still_missing 0`, panel
+    `{"items":[],"total":0}`, batch `created 1 / rejected 0`, `reason` NULL
+    (AC-2).
+  - retry kedua → `resolved 0` tanpa duplikat (AC-6).
+  - wh 3 baris / 2 gudang hantu, buat 1 → retry → `resolved 2, still_missing 1,
+    occurrences 1`; retry lagi → occurrences **tetap 1** (tidak menumpuk,
+    AC-3).
+- `git status --porcelain` bersih; `bin/` dan `docs/swagger/` memang ignored
+  (`.gitignore:30`, `:25`) sehingga tidak masuk commit (AC-8).
+
+### Catatan untuk Manager
+
+- Migrasi auth **v14 sudah diterapkan di DB dev**; deploy cabang tetap wajib
+  `migrate up --plugin all`.
+- Belum di-push sesuai instruksi.
 
 ---
 

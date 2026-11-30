@@ -1,7 +1,7 @@
 ---
 title: 'WO-02 — Flavor B: baris gagal parkir di batch + tombol Run ulang'
 description: 'Retry batch: baris rejected (wh/hsh/sec) & resident facility-NULL diproses ulang setelah master dibuatkan — endpoint POST retry + tombol di panel; perilaku impor awal tidak berubah'
-status: review
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
@@ -398,3 +398,19 @@ export async function retryBatch(plugin: MissingRefPlugin, batchId: string) {
 5. `visit` TIDAK ikut (visitor auto-create — tidak ada missing refs).
 6. Route baru menambah path GIN — jalankan `build.sh` agar swagger +2 op.
 7. Deploi cabang: `migrate up --plugin all` (lesson 2026-11-30).
+
+## Catatan Manager (review 2026-11-30) — DITERIMA
+
+- Verifikasi independen lulus: 4 commit persis; route retry live (401 tanpa
+  token); permission `importrefs.retry` ter-seed (auth v14, current=14);
+  deviasi seleksi baris hsh/sec (`action='rejected'` tanpa `valid=true`)
+  DITERIMA — kategori hsh/sec memang ditolak di fasa 1, kompensasi keamanan
+  (re-validasi kolom non-master dari staging) sudah dibangun + terdokumentasi
+  di kode (`import_retry.go:20-21,55`).
+- Temuan dev (reason basi dibersihkan di CP-4) = perbaikan kualitas yang tepat.
+- Leftover dev (urutan import) di-commit Manager sebagai `f28cd08` (style only).
+- Master di-rebase ke origin (PR #2 `update-ui-2026-11-30`, 16 commit UI) —
+  TANPA konflik; hash commit WO-02 berpas baru (756f3ef dst.); build frontend
+  gabungan hijau (26s).
+- Fleet: bali live dengan retry + UI baru (bind mount); deploy 4 cabang
+  menyusul oleh Manager (prosedur 4 tahap, `migrate up --plugin all`).

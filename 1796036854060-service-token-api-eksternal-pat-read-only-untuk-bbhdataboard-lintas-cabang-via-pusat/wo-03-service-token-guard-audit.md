@@ -1,11 +1,10 @@
 ---
 title: 'WO-03: Guard API PAT + audit + forwarding lintas cabang'
-description: "File baru plugins/auth/middleware/service_token.go: RequireServiceToken + dispatcher RequireReadAccess (pilih jalur PAT/JWT by bentuk token, tanpa saling menerima); chain read-only 6 domain diganti; 401/403 semantik; audit tanpa body/token; last_used_at; forwarding X-Branch-Endpoint via kredensial endpoint terdaftar + strip Authorization outbound."
-status: planned
+description: 'File baru plugins/auth/middleware/service_token.go: RequireServiceToken + dispatcher RequireReadAccess (pilih jalur PAT/JWT by bentuk token, tanpa saling menerima); chain read-only 6 domain diganti; 401/403 semantik; audit tanpa body/token; last_used_at; forwarding X-Branch-Endpoint via kredensial endpoint terdaftar + strip Authorization outbound.'
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
-
 # WO-03: Guard API PAT + Audit + Forwarding Lintas Cabang
 
 ## Referensi

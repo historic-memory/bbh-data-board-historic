@@ -1,11 +1,10 @@
 ---
 title: 'WO-04: Rate limit + CORS + dokumentasi kontrak'
-description: "Limiter in-memory per token (default 300 rpm) → 429 + Retry-After termasuk kegagalan 401; tolak request PAT ber-Origin di luar CORS_ALLOWED_ORIGINS (default deny browser-direct); dokumentasi kontrak di docs/ + .env.example; balasan issue #3 sudah diposting owner — jaga konsistensi."
-status: planned
+description: 'Limiter in-memory per token (default 300 rpm) → 429 + Retry-After termasuk kegagalan 401; tolak request PAT ber-Origin di luar CORS_ALLOWED_ORIGINS (default deny browser-direct); dokumentasi kontrak di docs/ + .env.example; balasan issue #3 sudah diposting owner — jaga konsistensi.'
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
-
 # WO-04: Rate Limit + CORS + Dokumentasi Kontrak
 
 ## Referensi

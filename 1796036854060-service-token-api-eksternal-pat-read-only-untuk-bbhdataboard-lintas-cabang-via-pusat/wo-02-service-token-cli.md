@@ -1,11 +1,10 @@
 ---
 title: 'WO-02: CLI console auth token (issue/list/show/rotate/revoke)'
-description: "File baru plugins/auth/cli_token.go terdaftar di newAuthCommand(): issuance PAT 256-bit (SHA-256 hash + prefix 12 char, cetak sekali), list/show tanpa plaintext, rotate dengan grace opsional, revoke instan; whitelist scope *.read via tabel permissions; expiry default 365 hari."
-status: planned
+description: 'File baru plugins/auth/cli_token.go terdaftar di newAuthCommand(): issuance PAT 256-bit (SHA-256 hash + prefix 12 char, cetak sekali), list/show tanpa plaintext, rotate dengan grace opsional, revoke instan; whitelist scope *.read via tabel permissions; expiry default 365 hari.'
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
-
 # WO-02: CLI Console `auth token`
 
 ## Referensi

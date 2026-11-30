@@ -1,12 +1,10 @@
 ---
 title: 'SPEC: Service Token API Eksternal — PAT read-only untuk bbhdataboard (lintas cabang via pusat)'
 description: 'Kontrak akses API untuk frontend eksternal bbhdataboard (SSR/Node): service token statis (PAT) terpisah dari admins, scope read-only = permission RBAC yang sudah ada, verifikasi di pusat, lintas cabang via gateway federasi, audit + rate limit.'
-status: draft
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
-revision: 1
 ---
-
 # SPEC: Service Token API Eksternal (PAT read-only untuk bbhdataboard)
 
 ## 0. Asal Mula

@@ -1,11 +1,10 @@
 ---
 title: 'WO-01: Skema service token (migrasi versioned)'
-description: "Migrasi versioned tabel service_tokens + service_token_audit di plugins/auth/migrations/postgres, index token_hash unique & audit, struct model (scopes JSONB serializer:json), tanpa CREATE TABLE di kode Go."
-status: planned
+description: Migrasi versioned tabel service_tokens + service_token_audit di plugins/auth/migrations/postgres, index token_hash unique & audit, struct model (scopes JSONB serializer:json), tanpa CREATE TABLE di kode Go.
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
-
 # WO-01: Skema Service Token (Migrasi Versioned)
 
 ## Referensi

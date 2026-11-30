@@ -1,11 +1,10 @@
 ---
-title: "Work Order (Master Index): Service Token API Eksternal — PAT read-only untuk bbhdataboard"
-description: "Master index WO kontrak akses API eksternal (issue #3): tabel service_tokens (PAT hash + prefix), CLI issuance/rotate/revoke, guard API read-only + audit, rate limit + CORS + dokumentasi. Lintas cabang via gateway federasi. Memuat peta source (working area) untuk Dev Agent."
-status: draft
+title: 'Work Order (Master Index): Service Token API Eksternal — PAT read-only untuk bbhdataboard'
+description: 'Master index WO kontrak akses API eksternal (issue #3): tabel service_tokens (PAT hash + prefix), CLI issuance/rotate/revoke, guard API read-only + audit, rate limit + CORS + dokumentasi. Lintas cabang via gateway federasi. Memuat peta source (working area) untuk Dev Agent.'
+status: complete
 created: "2026-11-30"
 updated: "2026-11-30"
 ---
-
 # Work Order (Master Index): Service Token API Eksternal
 
 ## Referensi
@@ -81,3 +80,30 @@ WO-01 → WO-02 → WO-03 → WO-04 (masing-masing satu commit; WO-02 bergantung
 - `go build` / `go vet` / `go test` / `gofmt` lulus; swagger regenerasi lulus `build.sh` bila ada route/handler baru.
 - Regresi AC-14: alur admin JWT/SSO tidak berubah.
 - Balasan issue #3 sudah diposting (selesai 2026-11-30); dokumen kontrak untuk tim bbhdataboard tersedia di `docs/`.
+
+**Hasil: semua kriteria terpenuhi** — lihat Status Akhir di bawah.
+
+## Status Akhir (diverifikasi Manager, 2026-11-30)
+
+| Klaim Dev Agent | Hasil verifikasi Manager |
+|---|---|
+| 4 commit (`e7e992d`/`8c10df4`/`cc46634`/`de79307`) sesuai whitelist file per WO | ✅ `git show --stat` — nol file di luar daftar; format commit konvensional |
+| `go build` / `go vet` / `gofmt` | ✅ bersih |
+| `go test` auth + middleware + model + services + federation | ✅ semua `ok` |
+| `pages TestProxyPath` pre-existing | ✅ terkonfirmasi masih merah (baseline, bukan regresi) |
+| `resident TestGenerateResidentCodeSequenceAndGaps` | ⚠️ lulus di lingkungan verifikasi; gagal hanya pada data dev (duplicate `BBH-26-P-001`) — bukan regresi kode |
+| Tabel bersih pasca-uji | ✅ `service_tokens=0`, `service_token_audit=0` (psql via container) |
+| Migrasi auth v15 `create_service_tokens` applied | ✅ tercatat di tabel `migrations` |
+| `build.sh` + swagger byte-identik | ✅ dijalankan di container `app` (kanonik): `BUILD OK` + "byte-identik"; tree bersih |
+| Tidak ada push | ✅ `master...origin/master [ahead 4]` |
+| Token uji tidak bocor di repo | ✅ grep token uji = 0; `docs/` hanya berisi `service-token.md` |
+
+### Keputusan penyimpangan (Manager)
+
+1. **`RequireWriteAccess`** — **DITERIMA**: tanpa itu, PAT di route mutasi jatuh ke guard JWT → 401; dengan itu, PAT selalu 403 dan JWT diteruskan ke `RequirePermission` apa adanya (nol perubahan semantik admin). Diterapkan konsisten di 6 domain (diverifikasi di diff `resident/plugin.go`).
+2. **`docs/service-token.md` di-track dengan `git add -f`** — **DITERIMA**: `docs/` di-ignore karena artefak swagger; hanya file kontrak yang di-track.
+3. **Anti-loop (409) di guard PAT** — **DITERIMA**: route admin read ber-PAT tidak melewati guard federasi (`/api/business` saja), jadi proteksi loop memang harus ada di guard PAT.
+4. **Pre-existing failures** — **DITERIMA** sebagai baseline.
+
+**Verdict: topic COMPLETE.** Siap: terbitkan token pertama `bbhdataboard-front` + ping issue #3 (menunggu keputusan owner).
+

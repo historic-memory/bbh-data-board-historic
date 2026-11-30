@@ -1,36 +1,36 @@
 id: "1796036854060"
 title: Service Token API Eksternal — PAT read-only untuk bbhdataboard (lintas cabang via pusat)
 created: "2026-11-30"
-updated_at: "2026-11-30T11:34:06Z"
+updated_at: "2026-11-30T12:28:09Z"
 files:
     - id: 01a22c23-bea5-794a-9deb-39d30d053462
       path: spec.md
       type: spec
-      status: draft
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:28:08Z"
     - id: 01a22c23-c1cd-7113-8e07-287b5f45d105
       path: wo-01-service-token-schema.md
       type: file
-      status: planned
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:21:18Z"
     - id: 01a22c23-c34b-714a-bce8-8b7bcae74c56
       path: wo-02-service-token-cli.md
       type: file
-      status: planned
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:21:19Z"
     - id: 01a22c23-c4d9-7ff8-92db-cee6e183f952
       path: wo-03-service-token-guard-audit.md
       type: file
-      status: planned
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:21:19Z"
     - id: 01a22c23-c661-7208-b67c-42d019e56eaf
       path: wo-04-rate-limit-cors-docs.md
       type: file
-      status: planned
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:21:20Z"
     - id: 01a22c23-c02f-7c30-b841-331cb8e45a88
       path: work-order.md
       type: file
-      status: draft
-      updated_at: "2026-11-30T11:34:06Z"
+      status: complete
+      updated_at: "2026-11-30T12:28:09Z"
 assets: []

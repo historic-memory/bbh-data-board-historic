@@ -99,7 +99,7 @@ CREATE TABLE service_tokens (
     name           TEXT UNIQUE NOT NULL,        -- "bbhdataboard-front"
     prefix         TEXT NOT NULL,               -- 12 karakter pertama, untuk tampilan di list/log
     token_hash     TEXT UNIQUE NOT NULL,        -- SHA-256 hex dari token penuh (plaintext tidak disimpan)
-    scopes         TEXT[] NOT NULL,             -- permission keys; hanya *.read (ditegakkan CLI)
+    scopes         JSONB NOT NULL DEFAULT '[]'::jsonb, -- permission keys; hanya *.read (ditegakkan CLI); gorm `serializer:json`
     rate_limit_rpm INT NOT NULL DEFAULT 300,    -- batas permintaan per menit per token
     is_active      BOOLEAN NOT NULL DEFAULT TRUE,
     expires_at     TIMESTAMPTZ,                 -- NULL = tanpa expiry (diberi warning saat issuance)
@@ -163,8 +163,8 @@ Catatan: plaintext token **tidak pernah** disimpan di DB maupun log (D-2); audit
 |---|---|
 | Plugin `auth` (JWT, RBAC, SSO) | Rumah modul service token (D-13); guard route berbasis permission tidak berubah — PAT hanya menyediakan **sumber izin baru** yang di-resolve per request. |
 | Migrasi permission lintas domain (`dashboard/visit/hsh/sec/warehouse/resident.read`) | **Sudah ada** — scope PAT 1:1 dengan permission key ini; nol migrasi permission baru. |
-| `internal/secrets` (AES-GCM) | Tidak dipakai untuk PAT (D-2: hash, bukan segel); tetap dipakai untuk `endpoints.token_enc` yang dipakai pusat memanggil cabang. |
-| Plugin `federation` (proxy, `X-Branch-Endpoint`, anti-loop) | Dipakai ulang apa adanya untuk D-7; PAT tidak pernah diteruskan — proxy menukar ke kredensial endpoint terdaftar. |
-| `internal/console` (CLI) | Tempat `auth token …` (pola CLI `endpoint …` / `auth group …` yang sudah ada). |
-| `internal/migration` (versioned) | Dipakai ulang untuk `service_tokens` + `service_token_audit`. |
-| CORS existing (per-origin, tanpa wildcard) | Dipakai ulang; jalur PAT default deny (D-12). |
+| `donisgo/secrets` (AES-GCM) | Tidak dipakai untuk PAT (D-2: hash, bukan segel); tetap dipakai untuk `endpoints.token_enc` yang dipakai pusat memanggil cabang (`secrets.DecryptBlob` di `plugins/federation/proxy.go`). |
+| Plugin `federation` (proxy, `X-Branch-Endpoint`, anti-loop) | Dipakai ulang apa adanya untuk D-7 (`plugins/federation/proxy.go` — strip header + swap kredensial; `routes.go` membaca `X-Branch-Endpoint`). PAT tidak pernah diteruskan. |
+| `plugins/auth/cli.go` (cobra `auth` parent) | Tempat subparent `auth token` baru (`cli_token.go`), mengikuti pola `plugins/endpoint/cli.go` (cobra + `db.GetGormDB()` + tabwriter). |
+| `plugins/auth/migrations/postgres` + lifecycle migrasi donisgo | Rumah migrasi versioned `service_tokens` + `service_token_audit` (penamaan `YYYY_MM_DD_HHMMSS_slug.up/.down.sql`). |
+| CORS existing (`.env.example` `CORS_ALLOWED_ORIGINS`, per-origin, tanpa wildcard) | Dipakai ulang; jalur PAT default deny via cek header `Origin` pada request PAT (D-12). |

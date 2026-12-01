@@ -322,6 +322,7 @@ sequenceDiagram
 - **WO-03 — Frontend list & detail**: halaman list (tabel desktop/kartu mobile, filter kategori & status, badge, progress task), halaman detail berseksi Card (Ringkasan, Item Pekerjaan, Penawaran, RAB, Dokumentasi — repo belum punya primitif Tabs), entri menu "Program Kerja" di `navigation/menu.ts`, `api/projects.ts`.
 - **WO-04 — Frontend form & alur keputusan**: dialog program baru; dialog penawaran (repeater line item + catatan eksklusi + upload foto); aksi "Pilih" penawaran; panel perbandingan RAB; toggle status task; format uang `id-ID`; lightbox foto.
 - **WO-05 — Data awal & polish**: input data awal 2 program dari dokumen (listrik & air) + foto dokumen sebagai lampiran (**angka ambigu dikonfirmasi owner dulu**), empty state, responsive mobile, dokumentasi singkat `docs/`.
+- **WO-06 — Deselect penawaran + alert RAB kosong** (keputusan owner 2026-12-01, pasca-WO-05): endpoint `POST /project-quotations/:id/unselect` atomik (dipilih→masuk; project kembali `menunggu_penawaran` bila sebelumnya `disetujui`), tombol "Batalkan pilihan" di UI, panel selisih netral saat `rab_total=0` (temuan WO-05 #2 & #3). Detail: `wo-06-deselect-alert.md`.
 
 ### Di luar ruang lingkup (v1)
 

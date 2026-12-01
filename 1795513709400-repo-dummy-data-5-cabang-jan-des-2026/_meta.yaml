@@ -14,9 +14,6 @@ files:
       type: file
       status: complete
       updated_at: "2026-11-24T00:00:00Z"
-    - id: 01a230aa-541f-7e36-9358-910f3d7eac22
-      path: wo-02-seed-projects.md
-      type: file
-      status: progress
-      updated_at: "2026-12-01T08:15:15Z"
-assets: []
+assets:
+    - path: .trash-delete-file-2386278-1796113149841842890
+      type: trash-delete-file-2386278-1796113149841842890

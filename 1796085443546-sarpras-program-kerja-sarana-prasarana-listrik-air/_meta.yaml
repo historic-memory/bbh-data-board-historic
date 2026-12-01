@@ -1,7 +1,7 @@
 id: "1796085443546"
 title: Sarpras — Program Kerja Sarana & Prasarana (Listrik & Air)
 created: "2026-12-01"
-updated_at: "2026-12-01T02:12:21Z"
+updated_at: "2026-12-01T03:05:55Z"
 files:
     - id: 01a22f09-0c85-7407-835e-eb3d31265807
       path: spec.md
@@ -18,6 +18,16 @@ files:
       type: file
       status: complete
       updated_at: "2026-12-01T02:12:20Z"
+    - id: 01a22f88-53fa-735a-89f7-801ef347b630
+      path: wo-02fix-foto-yatim.md
+      type: file
+      status: progress
+      updated_at: "2026-12-01T03:00:21Z"
+    - id: 01a22f92-4168-7a7e-881c-7e6f9c5d7928
+      path: wo-03-frontend-list-detail.md
+      type: file
+      status: complete
+      updated_at: "2026-12-01T00:00:00Z"
     - id: 01a22f2b-c733-7bab-b52e-63edf371b2ee
       path: wo-04-frontend-form-flow.md
       type: file
@@ -32,7 +42,5 @@ files:
       path: work-order.md
       type: file
       status: planned
-      updated_at: "2026-12-01T01:21:29Z"
-assets:
-    - path: wo-03-frontend-list-detail.md
-      type: markdown
+      updated_at: "2026-12-01T03:00:18Z"
+assets: []

@@ -77,6 +77,8 @@ Kerjakan di pohon utama repo `bbh-data-board`. Framework = **`github.com/rolldon
 7. `<img src>` tidak membawa header Bearer → preview foto wajib pola **axios blob + ObjectURL** (lihat WO-03), bukan URL langsung.
 8. Abaikan `.kilo/worktrees/` lama; grep di pohon utama saja.
 9. `lucide-react` ada di node_modules tapi belum eksplisit di `package.json` — bila build gagal, tambahkan dependency-nya.
+10. **Sesi dev paralel di working tree yang sama: JANGAN `git commit -a`** — commit dengan daftar file eksplisit (`git add <paths> && git commit`). Kecelakaan nyata 2026-12-01: perubahan WO-03 (`App.tsx` + `menu.ts`) tersapu ke commit `b1e7f4e` (refactor visit). Konten benar, label commit menyesatkan — sengaja TIDAK di-rewrite (risiko rebase dengan sesi paralel > manfaat).
+11. **Menambah log implementasi ke file WO: JANGAN menimpa seluruh file.** Frontmatter Historic (`---` YAML di atas) adalah identitas file terkelola — WAJIB dipertahankan. Selalu tambahkan bagian baru (`## Catatan Implementasi (Dev)`) di akhir isi, bukan menulis ulang dari nol. Kecelakaan nyata 2026-12-01: `wo-03-frontend-list-detail.md` tertimpa log saja (frontmatter + isi hilang) — dipulihkan dari snapshot internal git Historic (`7b709d0`).
 
 ### Perintah verifikasi (setiap WO)
 

@@ -1,7 +1,7 @@
 ---
 title: 'SPEC: Projects — Program Kerja Sarana & Prasarana (Listrik & Air)'
 description: 'Modul projects (Program Kerja / sarpras) bbh-data-board: program kerja fisik rumah asuh (kategori listrik/air/dll), item pekerjaan, penawaran vendor + line item, RAB, dokumentasi foto, catatan eksklusi. Memuat ERD, DDL usulan, dan sequence design. WO menyusul setelah SPEC disetujui.'
-status: draft
+status: review
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -43,7 +43,7 @@ graph TD
   A -- simpan file foto --> ST[("storage lokal instance")]
 ```
 
-## 2. Keputusan (D-1..D-12)
+## 2. Keputusan (D-1..D-13)
 
 | # | Keputusan | Alasan |
 |---|---|---|
@@ -59,6 +59,7 @@ graph TD
 | **D-10** | **Tanpa kolom `branch_id`** — data projects per instance cabang. | Arsitektur federasi: instance cabang punya DB sendiri (SPEC `1793013271539`). |
 | **D-11** | **Tidak ada OCR/impor cerdas di v1**: dokumen foto dilampirkan sebagai foto; angka diinput manual via form. | Akurasi angka lebih penting daripada kenyamanan; OCR bisa menyusul. |
 | **D-12** | Kode backend di `plugins/projects` (`model/`, `services/`, `handlers/`, `migrations/postgres/`); **`CREATE TABLE` nol di kode Go**; frontend memakai pola existing (list page, modal form, `api/*.ts`, `navigation/menu.ts`). | Aturan repo: fitur di `plugins/`, migrasi versioned dijalankan lifecycle donisgo. |
+| **D-13** | Primary key semua tabel = **`TEXT` UUID v7 yang dibuat aplikasi** (`model.NewID()`); DB **tidak** auto-generate id; referensi lintas tabel `TEXT REFERENCES`; `created_by` = `TEXT` tanpa FK lintas-plugin. | Konvensi seluruh plugin repo (migrasi visit "id dibuat aplikasi (R-9); DB MUST NOT auto-generate ids", `plugins/visit/model/id.go:8-12`); terungkap saat riset teknis WO (2026-12-01), merevisi draf BIGSERIAL. |
 
 ## 3. ERD
 
@@ -73,7 +74,7 @@ erDiagram
     project_quotations ||--o{ project_photos : "foto penawaran/kwitansi"
 
     projects {
-        bigint id PK
+        text id PK "UUID v7 dibuat aplikasi (D-13)"
         text title "mis. Jaringan Listrik"
         text category "listrik|air|bangunan|lainnya"
         text scope_type "jangka_pendek|jangka_panjang"
@@ -84,8 +85,8 @@ erDiagram
         text notes "catatan/eksklusi (D-7)"
     }
     project_tasks {
-        bigint id PK
-        bigint project_id FK
+        text id PK "UUID v7 (D-13)"
+        text project_id FK
         int seq "urutan a.,b.,c.,d."
         text title
         text detail
@@ -93,8 +94,8 @@ erDiagram
         date target_date "nullable"
     }
     project_quotations {
-        bigint id PK
-        bigint project_id FK
+        text id PK "UUID v7 (D-13)"
+        text project_id FK
         text vendor_name
         date received_date
         text status "masuk|dipilih|ditolak"
@@ -102,8 +103,8 @@ erDiagram
         text notes "exklusi vendor"
     }
     project_quotation_items {
-        bigint id PK
-        bigint quotation_id FK
+        text id PK "UUID v7 (D-13)"
+        text quotation_id FK
         int seq
         text name "mis. Kabel NYM 4x2 roll 50m"
         numeric qty
@@ -112,8 +113,8 @@ erDiagram
         bigint line_total "qty * unit_price (server)"
     }
     project_budget_items {
-        bigint id PK
-        bigint project_id FK
+        text id PK "UUID v7 (D-13)"
+        text project_id FK
         int seq
         text name "mis. Rangka & tandon air 1050 L"
         text unit "m|unit"
@@ -122,13 +123,13 @@ erDiagram
         bigint subtotal "volume * unit_price (server)"
     }
     project_photos {
-        bigint id PK
+        text id PK "UUID v7 (D-13)"
         text entity_type "project|task|quotation"
-        bigint entity_id
+        text entity_id
         text file_path
         text caption
         date taken_at
-        bigint created_by "admins.id, nullable"
+        text created_by "admins.id, nullable, tanpa FK"
     }
 ```
 
@@ -138,7 +139,7 @@ Migrasi versioned di `plugins/projects/migrations/postgres` (penamaan `YYYY_MM_D
 
 ```sql
 CREATE TABLE projects (
-    id                    BIGSERIAL PRIMARY KEY,
+    id                    TEXT PRIMARY KEY,        -- UUID v7 dibuat aplikasi (D-13)
     title                 TEXT NOT NULL,
     category              TEXT NOT NULL DEFAULT 'lainnya'
                           CHECK (category IN ('listrik','air','bangunan','lainnya')),
@@ -155,8 +156,8 @@ CREATE TABLE projects (
 );
 
 CREATE TABLE project_tasks (
-    id          BIGSERIAL PRIMARY KEY,
-    project_id  BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    id          TEXT PRIMARY KEY,
+    project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     seq         INT NOT NULL DEFAULT 0,
     title       TEXT NOT NULL,
     detail      TEXT,
@@ -167,8 +168,8 @@ CREATE TABLE project_tasks (
 );
 
 CREATE TABLE project_quotations (
-    id            BIGSERIAL PRIMARY KEY,
-    project_id    BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    id            TEXT PRIMARY KEY,
+    project_id    TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     vendor_name   TEXT,
     received_date DATE,
     status        TEXT NOT NULL DEFAULT 'masuk' CHECK (status IN ('masuk','dipilih','ditolak')),
@@ -179,37 +180,37 @@ CREATE TABLE project_quotations (
 );
 
 CREATE TABLE project_quotation_items (
-    id           BIGSERIAL PRIMARY KEY,
-    quotation_id BIGINT NOT NULL REFERENCES project_quotations(id) ON DELETE CASCADE,
+    id           TEXT PRIMARY KEY,
+    quotation_id TEXT NOT NULL REFERENCES project_quotations(id) ON DELETE CASCADE,
     seq          INT NOT NULL DEFAULT 0,
     name         TEXT NOT NULL,
     qty          NUMERIC(12,2) NOT NULL DEFAULT 1,
     unit         TEXT NOT NULL DEFAULT 'buah',
     unit_price   BIGINT NOT NULL DEFAULT 0,
-    line_total   BIGINT NOT NULL DEFAULT 0,   -- qty * unit_price, dihitung server
+    line_total   BIGINT NOT NULL DEFAULT 0,   -- ROUND(qty * unit_price), dihitung server via SQL numerik
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE project_budget_items (
-    id         BIGSERIAL PRIMARY KEY,
-    project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    id         TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     seq        INT NOT NULL DEFAULT 0,
     name       TEXT NOT NULL,
     unit       TEXT NOT NULL DEFAULT 'unit',
     volume     NUMERIC(12,2) NOT NULL DEFAULT 1,
     unit_price BIGINT NOT NULL DEFAULT 0,
-    subtotal   BIGINT NOT NULL DEFAULT 0,   -- volume * unit_price, dihitung server
+    subtotal   BIGINT NOT NULL DEFAULT 0,   -- ROUND(volume * unit_price), dihitung server via SQL numerik
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE project_photos (
-    id          BIGSERIAL PRIMARY KEY,
+    id          TEXT PRIMARY KEY,
     entity_type TEXT NOT NULL CHECK (entity_type IN ('project','task','quotation')),
-    entity_id   BIGINT NOT NULL,
+    entity_id   TEXT NOT NULL,
     file_path   TEXT NOT NULL,
     caption     TEXT,
     taken_at    DATE,
-    created_by  BIGINT,                       -- admins.id (opsional)
+    created_by  TEXT,                         -- admins.id (opsional; tanpa FK lintas-plugin)
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -318,7 +319,7 @@ sequenceDiagram
 
 - **WO-01 — Skema & model**: migrasi versioned `plugins/projects/migrations/postgres` (+ `.down.sql`), model gorm, partial unique index (D-6), seed permission `projects.read`/`projects.write`.
 - **WO-02 — API backend**: CRUD projects/tasks/quotations(+items)/budget-items/photos; transaksi (§5.2, §5.3); recalc `total_amount`/`subtotal`/`line_total` di server; endpoint `select` penawaran; endpoint perbandingan RAB vs penawaran terpilih; guard `RequireReadAccess`/`RequireWriteAccess`; regen swagger via `build.sh`.
-- **WO-03 — Frontend list & detail**: halaman list (tabel desktop/kartu mobile, filter kategori & status, badge, progress task), halaman detail tab (Ringkasan, Item Pekerjaan, Penawaran, RAB, Dokumentasi), entri menu "Program Kerja" di `navigation/menu.ts`, `api/projects.ts`.
+- **WO-03 — Frontend list & detail**: halaman list (tabel desktop/kartu mobile, filter kategori & status, badge, progress task), halaman detail berseksi Card (Ringkasan, Item Pekerjaan, Penawaran, RAB, Dokumentasi — repo belum punya primitif Tabs), entri menu "Program Kerja" di `navigation/menu.ts`, `api/projects.ts`.
 - **WO-04 — Frontend form & alur keputusan**: dialog program baru; dialog penawaran (repeater line item + catatan eksklusi + upload foto); aksi "Pilih" penawaran; panel perbandingan RAB; toggle status task; format uang `id-ID`; lightbox foto.
 - **WO-05 — Data awal & polish**: input data awal 2 program dari dokumen (listrik & air) + foto dokumen sebagai lampiran (**angka ambigu dikonfirmasi owner dulu**), empty state, responsive mobile, dokumentasi singkat `docs/`.
 
@@ -371,4 +372,4 @@ sequenceDiagram
 | `navigation/menu.ts`, `api/visit.ts`, `pages/admin/visits/VisitListPage.tsx` | Pola frontend: entri menu, api client, list page. |
 | SPEC Federasi (`1793013271539`) | Dasar D-10 (per-instance cabang, tanpa `branch_id`). |
 | `plugins/maintenance` (tooling CLI, tanpa HTTP) | Tidak berhubungan; hanya bukti nama `maintenance` terpakai. |
-| storage lokal (`storage/`) | Lokasi file foto; cleanup saat hapus lampiran (AC-10). |
+| `storage.Store` donisgo (driver via env `STORAGE_*`, default lokal `./storage`) | Penyimpanan objek foto via `deps.Store`; cleanup saat hapus lampiran (AC-10). |

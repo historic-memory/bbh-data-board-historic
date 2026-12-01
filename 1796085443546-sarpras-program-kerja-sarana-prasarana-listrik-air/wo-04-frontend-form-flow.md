@@ -1,7 +1,7 @@
 ---
 title: 'WO-04: Frontend Projects — Form, Penawaran, Keputusan, RAB & Upload Foto'
 description: 'Semua mutasi UI module projects: dialog Program Baru/edit (draft), tombol transisi status, CRUD task inline, dialog Penawaran (repeater line item + live total), aksi Pilih/Tolak penawaran, CRUD RAB inline, panel perbandingan interaktif, upload foto multipart + lightbox, hapus project draft. Pola FacilityFormModal + IngestUploadPanel.'
-status: planned
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -64,3 +64,124 @@ cd sub_app/webapp && npm run build
 #   → upload foto → lightbox → edit draft → ajukan → mulai → selesai → mutasi terkunci
 #   → buat project baru draft → hapus draft sukses; hapus project berjalan → 409 tampil
 ```
+
+## Catatan Implementasi (Dev)
+
+Seluruh berkas baru berada di `src/pages/admin/projects/`; tidak ada endpoint baru
+(kontrak WO-02 beku) dan `src/api/projects.ts` tidak diubah.
+
+### Berkas baru
+
+1. `ConfirmDialog.tsx:17` — dialog konfirmasi generik (satu-satunya jalur konfirmasi
+   untuk hapus/transisi). `onConfirm` yang melempar error menampilkan pesan DI DALAM
+   dialog dan dialog tidak menutup, jadi penolakan server (mis. 409) tetap terlihat
+   di konteks aksi.
+2. `ConfirmDialog.tsx:24` (`describeError`) — pemeta pesan error per-aksi. `errorMessage`
+   hanya tahu status (409 = "bentrok dengan data lain"), terlalu kabur untuk "hanya
+   draft yang boleh dihapus"; pemanggil bisa memberi teks spesifik tanpa menduplikasi
+   logika status.
+3. `ProjectFormModal.tsx:37` — create + edit satu komponen (mode ditentukan prop
+   `project`); dipakai dari list page (create/edit) dan detail page (edit draft).
+   Validasi klien: `title` wajib, `target_duration_weeks` bilangan bulat > 0 (bila
+   diisi), `target_end_date` ≥ `start_date`. Alasan tidak memakai dua komponen:
+   field-nya identik, memisah hanya menggandakan kode validasi.
+4. `ProjectFormModal.tsx` (`onCreated`) — create memanggil `createProject` lalu
+   menyerahkan id ke pemanggil untuk navigasi `/projects/:id` (§5.1), sedangkan edit
+   memanggil `patchProject` dan hanya refresh. Server menolak PATCH non-draft (409),
+   jadi tombol "Ubah" hanya dirender saat status `draft`.
+5. `QuotationDialog.tsx:79` — repeater line item; `Row` memakai `key` lokal (bukan id
+   server) karena baris baru belum punya id sampai tersimpan.
+6. `QuotationDialog.tsx:63` (`lineTotal`) — preview `Math.round(qty * unitPrice)`
+   diberi label "server menghitung ulang": angka di UI TIDAK dipakai sebagai nilai
+   final, `total_amount` selalu berasal dari respons server (AC-4).
+7. `QuotationDialog.tsx` (item submit) — item dikirim sebagai daftar penuh (full
+   replace) sesuai kontrak `PatchQuotationInput`; tidak ada endpoint tambah-item
+   terpisah, jadi UI tidak boleh berpura-pura menyunting satu baris saja.
+8. `QuotationDialog.tsx` (satuan) — memakai `Input` + `<datalist>` alih-alih `Select`
+   karena satuan nyata sering di luar daftar umum ("meter", "batang"); `Select`
+   memaksa pengguna memilih nilai yang salah. `UNIT_OPTIONS` tetap jadi saran.
+9. `PhotoUploadDialog.tsx:26` (`validateFile`) — ekstensi jpg/jpeg/png/webp, berkas
+   tidak kosong, ≤ 8 MiB (`PHOTO_MAX_BYTES`, `:8`, sama dengan batas server).
+   Divalidasi di klien supaya pengguna tidak menunggu unggah 8 MiB hanya untuk
+   ditolak 413.
+10. `PhotoUploadDialog.tsx:42` (`photoErrorMessage`) — memetakan 413/415/400/404/503
+    ke kalimat spesifik; status lain jatuh ke `errorMessage`.
+11. `PhotoUploadDialog.tsx` (target) — satu dialog melayani tiga `entity_type`
+    (project/task/quotation) lewat prop `entities`; `defaultEntityType` hanya nilai
+    awal, pengguna tetap bisa memilih target lain.
+12. `PhotoUploadDialog.tsx` (input) — input berkas disembunyikan + `inputRef`
+    (pola `IngestUploadPanel`) agar tombol berlabel bisa dipakai; `accept` membatasi
+    dialog OS, `validateFile` tetap jadi penjaga sebenarnya.
+13. `ProjectHeaderActions.tsx:129` — peta transisi DISALIN dari
+    `plugins/projects/services/status.go`; `menunggu_penawaran → disetujui` sengaja
+    TIDAK ada karena status itu hanya dicapai lewat "Pilih" penawaran (D-6/AC-5).
+    Menawarkan transisi yang tidak ada di server hanya menghasilkan 400.
+14. `ProjectHeaderActions.tsx` (dialog) — menampilkan `projectStatusLabel` (bukan enum
+    mentah) supaya konfirmasi terbaca pengguna; enum hanya dipakai di logika.
+15. `TaskSection.tsx:34` — status task disiklus lewat badge (tombol), bukan dropdown:
+    perubahan di lapangan hampir selalu maju satu langkah, dan siklus tetap
+    menyediakan jalan kembali ke `todo`.
+16. `TaskSection.tsx` (`locked`) — saat project `selesai`/`dibatalkan` form, tombol
+    hapus, dan tombol siklus TIDAK dirender (bukan hanya disabled) + `Alert` D-8;
+    aksi yang pasti ditolak server tidak boleh ditawarkan.
+17. `QuotationSection.tsx:42` — kartu terpilih diberi highlight (`border-2` +
+    `bg-emerald-50/40`) dan tombol Pilih/Tolak disembunyikan pada kartu `dipilih`,
+    supaya tepat satu pilihan terlihat dan tidak ada aksi ganda.
+18. `QuotationSection.tsx` (`doSelect`) — toast menyebut "maju ke disetujui" HANYA bila
+    status sebelumnya `menunggu_penawaran`; backend memakai `WHERE status = ?` sehingga
+    project draft tetap draft. Teks yang selalu berbunyi "maju ke disetujui" akan
+    menyesatkan (ditemukan saat smoke: project draft tetap draft setelah Pilih).
+19. `QuotationSection.tsx` (selisih) — `rab_total − total` bertanda NEGATIF berarti
+    penawaran MELEBIHI RAB (merah); positif berarti masih di dalam pagu (hijau).
+    Arah ini mengikuti `difference = rab_total − selected_total` di backend
+    (`services/project.go`), bukan intuisi "selisih positif = bahaya".
+20. `BudgetSection.tsx:54` — form tambah/edit RAB dibuat inline (bukan dialog per
+    baris) karena RAB biasanya diisi berurutan; dialog per baris menambah dua klik
+    untuk setiap baris.
+21. `BudgetSection.tsx` (subtotal) — sel kolom subtotal menampilkan "dihitung server"
+    saat mode edit; nilai tidak dihitung ulang di klien agar angka di layar tidak
+    pernah berbeda dari hasil recalc server (AC-4).
+22. `PhotoSection.tsx:21` — hanya menampilkan foto `entity_type === 'project'`;
+    foto milik task/penawaran tampil di kartunya masing-masing supaya tidak muncul
+    ganda di dua tempat.
+23. `PhotoSection.tsx`/`QuotationSection.tsx` (`PhotoThumb`) — thumbnail memakai
+    `photoUrl.ts` (unduh via axios + objectURL) karena endpoint foto butuh Bearer;
+    `<img src>` langsung akan 401. Komponen dipindah ke `shared.tsx:101` agar dipakai
+    dua seksi tanpa duplikasi.
+24. `ProjectDetailPage.tsx` — dipecah menjadi lima seksi (`TaskSection`,
+    `QuotationSection`, `BudgetSection`, `PhotoSection`, `ComparisonPanel`) supaya
+    halaman tidak lagi memuat markup mutasi inline; `reload()` sengaja TIDAK
+    mengosongkan layar (`state` tetap `ready`) agar seksi tidak berkedip skeleton
+    setiap satu item ditambahkan.
+25. `ProjectDetailPage.tsx` (dialog foto dari kartu penawaran) — entri penawaran yang
+    dituju diletakkan paling depan di `entities`; `PhotoUploadDialog` memilih entri
+    pertama yang tipenya cocok, sehingga klik "Foto" pada kartu langsung menargetkan
+    penawaran itu tanpa menambah prop baru.
+26. `ProjectListPage.tsx` (`openEdit`) — mode edit mengambil detail lewat `getProject`
+    alih-alih membentuk objek dari `ProjectRow` (yang sudah di-flatten); field
+    opsional (tanggal, notes) harus persis seperti server.
+27. `ProjectListPage.tsx` (`describeDeleteError`) — 409 pada hapus SELALU berarti
+    status bukan draft lagi, jadi pesannya dibuat spesifik + saran muat ulang.
+28. `ProjectListPage.tsx` (kolom Aksi) — Ubah/Hapus dirender `disabled` untuk status
+    non-draft (bukan disembunyikan) agar pengguna tahu aksi itu ada tetapi tidak
+    tersedia; `columnCount` ikut menyesuaikan `canWrite` supaya `colSpan` state kosong
+    tetap benar.
+
+### Verifikasi
+
+- `cd sub_app/webapp && npx tsc -b --noEmit` → bersih.
+- `cd sub_app/webapp && npm run build` → sukses (hanya peringatan chunk > 500 kB
+  yang sudah ada sebelumnya).
+- Smoke end-to-end di `http://100.125.175.34:8082/app` (backend WO-02 di container
+  `app`): Program Baru (validasi judul wajib) → detail draft → tambah 3 task (siklus
+  badge `todo→berjalan`) → tambah 2 item RAB + edit harga inline (Grand Total ikut
+  berubah) → 2 penawaran (preview total benar, kartu = recalc server) → Pilih
+  penawaran (kartu lain kembali `masuk`, tepat satu `dipilih`, toast akurat) → upload
+  foto + lightbox → Ajukan ke vendor (`menunggu_penawaran`) → Pilih (project jadi
+  `disetujui`) → Mulai kerjakan (`berjalan`) → Selesaikan (`selesai`) → keempat seksi
+  terkunci & semua tombol/hapus hilang → hapus project draft sukses → hapus project
+  yang statusnya sudah berubah dari draft → 409 tampil jelas di dalam dialog.
+- Viewport ~390 px: tabel RAB/penawaran scroll di dalam wrapper-nya sendiri; tidak ada
+  elemen modul projects yang memaksa halaman melebar.
+- Data uji (4 project, 1 foto, storage) dihapus kembali setelah smoke; DB dev kembali
+  ke kondisi awal.

@@ -1,7 +1,7 @@
 ---
 title: WO-01 — Halaman import kunjungan + unduh template
 description: UI admin untuk unduh template, dry-run preview, dan commit import CSV/XLSX kunjungan di /visits; backend & API client sudah siap.
-status: review
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -51,11 +51,12 @@ Endpoint backend yang sudah ada — **tidak perlu perubahan backend**:
 
 ## Catatan penting (dari bukti WO-09)
 
-- **177 kunjungan (11%) tanpa HP ternormalisasi** → tidak punya kunci dedup
-  `(phone_e164, scheduled_at)`; re-import baris-baris itu akan **membuat
-  kunjungan baru** (bukan skip). UI wajib memperingatkan bila summary
-  menunjukkan baris tanpa HP, dan menyarankan hapus master dulu untuk
-  re-import total.
+- **177 kunjungan (11%) tanpa HP ternormalisasi** → kebijakan dedup backend
+  saat ini `phone_then_time` (`plugins/visit/services/import.go:39-57`):
+  baris ber-HP didedup dengan kunci `(phone_e164, scheduled_at)`; baris
+  **tanpa HP hanya dilewati bila nama dan waktu kunjungan sama persis**,
+  sisanya dibuat kunjungan baru. UI memperingatkan bila summary menunjukkan
+  baris tanpa HP, dan menyarankan hapus master dulu untuk re-import total.
 - Parser backend menangani BOM + CRLF dari ekspor Notion — file boleh
   diunggah apa adanya.
 
@@ -90,6 +91,16 @@ Tanpa perubahan backend/Go/migrasi.
 3. **Summary uji kering menampilkan "Siap diimpor N"** (`total - rejected`),
    bukan "Dibuat 0", karena dry-run hanya staging. Label commit tetap memakai
    `created/skipped/rejected` asli dari backend.
+4. **Koreksi teks peringatan tanpa HP** — kebijakan dedup backend saat ini
+   `phone_then_time`, bukan "selalu buat baru": baris tanpa HP hanya dilewati
+   bila nama dan waktu kunjungan sama persis. Teks UI disesuaikan agar tidak
+   menyesatkan (verifikasi Manager: `services/import.go:39-57,436`).
+
+### Review Manager
+
+Commit `92682c9` terverifikasi (5 file, semua frontend; tidak di-push).
+4 deviasi diterima dengan alasan sah; AC-1..4 + RBAC teruji sesuai bukti
+Dev dan spot-check Manager. **Status: complete.**
 
 ### Bukti pengujian
 

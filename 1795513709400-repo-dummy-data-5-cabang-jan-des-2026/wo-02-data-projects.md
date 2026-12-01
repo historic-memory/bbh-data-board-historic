@@ -126,6 +126,12 @@ disentuh.
   `project_quotation_items`).
 - Jendela tanggal semula `month = 2 + ((index*2 + seed) % 10)` yang bisa
   melewati Desember untuk durasi 8 minggu; diganti `START_WINDOWS` per status.
+- **Pasca push pertama (`70e5aff`)**: tinjauan contoh program menemukan
+  `qty = 5` pada satuan `ls` (ground tank). Lump sum adalah harga borongan
+  sekali bayar, jadi `5 ls` tidak punya arti. `pick_qty()` sekarang
+  mengembalikan 1 untuk `ok` **dan** `ls`, dan verifier memeriksa aturan itu
+  (`qty 'ok'/'ls' (borongan) = 1`). Data 5 berkas diregenerasi; jumlah
+  pemeriksaan naik 922 → **962**.
 
 ### Verifikasi (output)
 
@@ -134,7 +140,7 @@ $ python3 generate_projects.py && python3 generate_projects.py
 $ sha256sum data/projects/*.json  (dua kali)  ->  diff KOSONG (byte identik)
 
 $ python3 verify_projects.py
-922/922 pemeriksaan lulus
+962/962 pemeriksaan lulus
 
 $ ls -l data/projects/
 18115 bali.json      19235 java-children.json   18993 jogja.json
@@ -156,7 +162,8 @@ dengan `dipilih` hanya di `disetujui`/`selesai`; RAB 2-4 item. Berkas lama
 - `75e460a` feat(projects): profil 5 cabang + generator & verifikasi data projects
 - `9988e2b` data(projects): 5 berkas JSON, 4 program per cabang
 - `70e5aff` docs: bagian "Data dummy projects" — generate, bentuk, semantik status, aritmetika
-- Remote `main` = `70e5aff799d399af67a4f262c4da83334b38cd16` (tracking bersih).
+- `c275573` fix(projects): qty satuan borongan 'ok'/'ls' selalu 1 + pemeriksaan verifier
+- Remote `main` = `c275573668e49dbe85bc65840928f3569a0e440b` (tracking bersih).
 
 ### Keberatan / catatan
 

@@ -5,7 +5,7 @@ updated_at: "2026-12-01T00:40:36Z"
 files:
     - id: 01a22f09-0c85-7407-835e-eb3d31265807
       path: spec.md
-      type: file
-      status: create
+      type: spec
+      status: draft
       updated_at: "2026-12-01T00:40:36Z"
 assets: []

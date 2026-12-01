@@ -6,6 +6,6 @@ files:
     - id: 01a22ef0-02f4-7a24-80f3-8705d3f357a1
       path: 01-work-order.md
       type: file
-      status: planned
+      status: review
       updated_at: "2026-12-01T00:10:11Z"
 assets: []

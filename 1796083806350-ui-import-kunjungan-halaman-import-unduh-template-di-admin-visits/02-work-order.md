@@ -1,7 +1,7 @@
 ---
 title: WO-02 — Seragamkan UI & menu import kunjungan dengan pola Template
 description: Rename menu Import Kunjungan → Template (/visits/template) dan bangun ulang halaman mengikuti pola TemplatePage modul lain (kartu unduh + unggah dengan checkbox Uji kering); riwayat batch = fase 2.
-status: review
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -153,3 +153,10 @@ tidak disentuh.
 Section "Riwayat batch import" dari screenshot acuan owner butuh endpoint
 list baru (`GET /api/admin/visit/import-batches`) dan keputusan apakah
 diseragamkan ke semua modul (sec/hsh juga belum punya).
+
+### Review Manager
+
+Commit `b1e7f4e` terverifikasi (5 file, semua frontend; tidak di-push).
+4 deviasi diterima dengan alasan sah; AC-1..4 teruji sesuai bukti Dev dan
+spot-check Manager (rename file bersih, tanpa sisa `tmp`). **Status:
+complete.**

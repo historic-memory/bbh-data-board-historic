@@ -1,3 +1,95 @@
+## Catatan Implementasi (Dev)
+
+Bagian ini mencatat keputusan teknis saat menulis kode WO-03 (frontend read-only).
+Format: `berkas:baris` — apa yang dilakukan — **kenapa** (rujukan D-x/AC-x/jebakan).
+
+1. `src/api/projects.ts:1` — seluruh tipe & 16 fungsi API ditulis di SATU berkas
+   (termasuk `createProject`/`patchProject`/`selectQuotation`/`uploadPhoto`) walau
+   WO-03 hanya butuh baca — **kenapa**: WO-04 dilarang menambah fungsi API, jadi
+   kontrak harus lengkap sekarang (ruang lingkup WO-03 §1: "SEMUA fungsi").
+2. `src/api/projects.ts:143` — `ProjectDetail` memuat `difference` dari server,
+   bukan dihitung klien — **kenapa**: AC-6 menuntut `rab_total − selected_total`
+   konsisten dengan angka server; perhitungan ganda di klien berisiko drift.
+3. `src/api/projects.ts:22` — `PROJECT_PAGE_SIZE = 25` diekspor dari modul API
+   — **kenapa**: paritas UI lain (`api/residents.ts`) dan dipakai `Pagination`
+   tanpa duplikasi angka di komponen.
+4. `src/api/projects.ts:290` — `uploadPhoto` mengirim header
+   `Content-Type: multipart/form-data` EKSPLISIT di atas `FormData` — **kenapa**:
+   jebakan terdokumentasi (WO-02 smoke): tanpa header itu axios tidak menulis
+   boundary dan server menjawab `400 file_missing`.
+5. `src/api/projects.ts:230` — `PatchQuotationInput.status` di-`Exclude` dari
+   `'dipilih'` — **kenapa**: D-6 hanya mengizinkan `dipilih` lewat
+   `POST /quotations/:id/select` (atomik, mempromosikan project); mengetik status
+   itu di PATCH akan ditolak server 400 — tipe dibuat agar salah pakai = error TS.
+6. `src/lib/projectFields.ts:4` — label/tone disimpan di `lib/` terpisah dari
+   `lib/fields.ts`/`visitFields.ts`/`hshFields.ts` — **kenapa**: pola repo: setiap
+   domain punya sumber kebenaran label sendiri (D-5); mencampur akan membuat
+   perubahan enum satu domain memengaruhi domain lain.
+7. `src/lib/projectFields.ts:39` — `PROJECT_STATUS_TONES` memakai `BadgeTone` dari
+   `components/ui` (bukan string bebas) — **kenapa**: salah tulis tone jadi error
+   kompilasi, bukan badge tanpa warna saat runtime.
+8. `src/lib/projectFields.ts:48` — `PROJECT_LOCKED_STATUSES` (selesai/dibatalkan)
+   diekspor — **kenapa**: paritas `isLockedStatus` server (D-8); WO-04 memakai ini
+   untuk menyembunyikan tombol mutasi agar UI tidak menawarkan aksi yang pasti 400.
+9. `src/pages/admin/projects/shared.tsx:38` — `NotesWarning` merender `notes`
+   sebagai `<Alert tone="warning">` berjudul "Catatan eksklusi" — **kenapa**:
+   D-7/AC-9 mewajibkan catatan "belum termasuk…" terlihat, bukan disembunyikan di
+   tooltip; satu komponen dipakai di Ringkasan project DAN tiap kartu penawaran.
+10. `src/pages/admin/projects/shared.tsx:77` — `ProgressBar` memakai `role="progressbar"`
+    + `aria-valuenow` — **kenapa**: progres adalah data semantik; pembaca layar
+    harus memperoleh `done/total` walau bar tidak terlihat.
+11. `src/pages/admin/projects/shared.tsx:97` — `targetSummary` memprioritaskan
+    `target_duration_weeks` lalu `target_end_date` — **kenapa**: dua bentuk target
+    sah di kontrak; menampilkan "0 minggu" bila durasi kosong akan menyesatkan.
+12. `src/pages/admin/projects/photoUrl.ts:11` — foto diambil via
+    `apiLocal.get(url, {responseType:'blob'})` lalu `URL.createObjectURL` —
+    **kenapa**: `<img src="/api/...">` tidak mengirim header `Authorization`,
+    sedangkan `GET /projects/photos/:id` dijaga `projects.read` → gambar akan 401.
+13. `src/pages/admin/projects/photoUrl.ts:32` — cache `Map` + `pending` promise
+    dengan kunci `${id}:${file_path}` — **kenapa**: re-render tidak boleh
+    mengunduh ulang; `file_path` masuk kunci agar foto yang diganti tidak memakai
+    blob lama.
+14. `src/pages/admin/projects/photoUrl.ts:53` — `revokePhotoObjectUrls()` dipanggil
+    saat detail di-unmount — **kenapa**: objectURL menahan memori sampai di-revoke;
+    admin yang membuka banyak program kerja berurutan akan menumpuk blob.
+15. `src/pages/admin/projects/PermissionGate.tsx:1` — salinan guard modul sendiri
+    (bukan impor `pages/admin/visits/PermissionGate`) — **kenapa**: WO-03 melarang
+    menyentuh modul lain; menyalin pola lebih aman daripada membuat halaman
+    `projects` bergantung pada folder `visits`.
+16. `src/pages/admin/projects/ProjectListPage.tsx:44` — `setOffset(0)` di efek
+    yang bergantung pada `debouncedSearch`/`category`/`status` — **kenapa**:
+    jebakan paginasi: filter berubah saat offset 50 → tabel kosong walau data ada.
+17. `src/pages/admin/projects/ProjectListPage.tsx:150` — `TableStateRow` hanya
+    dirender saat `state !== 'loading'` — **kenapa**: `TableStateRow` tidak
+    menerima `columns`/children; merender keduanya bersamaan akan menampilkan
+    "Belum ada data" berkedip di bawah skeleton.
+18. `src/pages/admin/projects/ProjectListPage.tsx:186` — klik baris TIDAK dipasang
+    pada `<Tr>`; navigasi hanya lewat `<Link>` judul (+ tombol Detail di kartu)
+    — **kenapa**: `Tr` di `components/ui/Table.tsx` tidak menerima `onClick`; dan
+    baris yang dapat diklik tanpa elemen fokus akan menyulitkan pengguna keyboard
+    (WCAG 2.1.1).
+19. `src/pages/admin/projects/ProjectDetailPage.tsx:69` — `useEffect(() =>
+    revokePhotoObjectUrls, [])` — **kenapa**: cleanup harus di level halaman, bukan
+    per-thumbnail; `PhotoThumb` berbagi cache modul dan di-unmount saat filter
+    berbeda akan me-revoke blob yang masih dipakai thumbnail lain.
+20. `src/pages/admin/projects/ProjectDetailPage.tsx:322` — `ComparisonPanel`
+    menandai `difference > 0` sebagai bahaya (merah) + Alert "Penawaran melebihi
+    RAB" — **kenapa**: `difference = rab_total − selected_total`; nilai positif
+    berarti penawaran terpilih MELEBIHI pagu (AC-6), bukan sebaliknya.
+21. `src/pages/admin/projects/ProjectDetailPage.tsx:415` — tabel RAB memakai
+    `TableStateRow` untuk keadaan kosong di dalam `<TBody>` — **kenapa**: menjaga
+    tinggi tabel & pesan konsisten tanpa merender `<table>` kedua.
+22. `src/pages/admin/projects/ProjectDetailPage.tsx:300` — lima `Section`
+    bertumpuk, tanpa tab — **kenapa**: halaman read-only harus bisa dipindai dan
+    dicetak utuh (laporan program kerja); tab menyembunyikan data saat print.
+23. `src/App.tsx:41` + `src/App.tsx:139` — `/projects` didaftarkan SEBELUM
+    `/projects/:id` — **kenapa**: konvensi repo (statis-dulu) agar segmen statis
+    tidak tertangkap wildcard saat sub-halaman ditambah (mis. `/projects/new` di
+    WO-04).
+24. `src/navigation/menu.ts:19` + `src/navigation/menu.ts:120` — grup `program-kerja`
+    diletakkan setelah `kunjungan`, ikon `Hammer` — **kenapa**: `visibleGroups`
+    membuang grup tanpa izin, jadi tanpa `projects.read` menu hilang otomatis
+    (N-10: kosmetik, otorisasi tetap di backend).
 ---
 title: 'WO-03: Frontend Projects — Route, Menu, API Client, List & Detail (Read-Only)'
 description: Route /projects + /projects/:id di App.tsx, NavGroup Program Kerja di menu.ts, api/projects.ts lengkap (semua fungsi sesuai kontrak WO-02), lib/projectFields.ts, ProjectListPage (tabel+kartu, filter, pagination) dan ProjectDetailPage Card ber-stack read-only + grid foto blob/ObjectURL. Tanpa form/mutasi (WO-04).

@@ -18,11 +18,6 @@ files:
       type: file
       status: complete
       updated_at: "2026-12-01T02:12:20Z"
-    - id: 01a22f2b-c58b-76b6-8fa0-b595ceafc5a9
-      path: wo-03-frontend-list-detail.md
-      type: file
-      status: progress
-      updated_at: "2026-12-01T02:12:21Z"
     - id: 01a22f2b-c733-7bab-b52e-63edf371b2ee
       path: wo-04-frontend-form-flow.md
       type: file
@@ -38,4 +33,6 @@ files:
       type: file
       status: planned
       updated_at: "2026-12-01T01:21:29Z"
-assets: []
+assets:
+    - path: wo-03-frontend-list-detail.md
+      type: markdown

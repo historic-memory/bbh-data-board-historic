@@ -17,7 +17,7 @@ updated: "2026-12-01"
 
 | Method + path | Guard | Perilaku |
 |---|---|---|
-| `POST /admin/project-quotations/:quotation_id/unselect` | write | tx atomik: (1) target wajib `status='dipilih'` (selain itu **400** "bukan penawaran terpilih"); (2) `UPDATE project_quotations SET status='masuk' WHERE id=?`; (3) project kembali ke `menunggu_penawaran` **hanya** bila statusnya `disetujui` — status lain (`berjalan` dst.) **tidak** disentuh; (4) edit-lock D-8: ditolak 400 bila project `selesai`/`dibatalkan`; (5) COMMIT — partial unique index tetap menjaga invariant. Respons: `{quotation, project}`. |
+| `POST /admin/projects/quotations/:quotation_id/unselect` | write | tx atomik: (1) target wajib `status='dipilih'` (selain itu **400** "bukan penawaran terpilih"); (2) `UPDATE project_quotations SET status='masuk' WHERE id=?`; (3) project kembali ke `menunggu_penawaran` **hanya** bila statusnya `disetujui` — status lain (`berjalan` dst.) **tidak** disentuh; (4) edit-lock D-8: ditolak 400 bila project `selesai`/`dibatalkan`; (5) COMMIT — partial unique index tetap menjaga invariant. Respons: `{quotation, project}`. *(Jalur diselaraskan ke grup route aktual — keputusan Manager 2026-12-01, mengikuti keberatan #1 WO-06.)* |
 
 Dilarang membuka jalur PATCH quotation `dipilih→masuk` — deselect hanya lewat endpoint ini (konsisten dengan select).
 

@@ -270,7 +270,7 @@ sequenceDiagram
     API->>DB: COMMIT
     API-->>FE: 201 {quotation + items}
     opt lampiran foto
-        FE->>API: POST /admin/project-photos (multipart, entity_type=quotation)
+        FE->>API: POST /admin/projects/photos (multipart, entity_type=quotation)
         API-->>FE: 201 {photo}
     end
     FE-->>U: kartu penawaran baru muncul di tab Penawaran
@@ -286,7 +286,7 @@ sequenceDiagram
     participant DB as Postgres
 
     U->>FE: tombol "Pilih" pada kartu penawaran
-    FE->>API: POST /admin/project-quotations/:id/select
+    FE->>API: POST /admin/projects/quotations/:id/select
     API->>DB: BEGIN
     API->>DB: UPDATE quotations SET status='masuk' WHERE project_id=? AND status='dipilih' (0..1 baris)
     API->>DB: UPDATE quotations SET status='dipilih' WHERE id=?
@@ -295,6 +295,8 @@ sequenceDiagram
     API-->>FE: 200 {quotation, project}
     FE-->>U: panel perbandingan RAB vs penawaran terpilih (selisih) tampil
 ```
+
+*(WO-06: kebalikannya `POST /admin/projects/quotations/:id/unselect` — atomik; quotation kembali `masuk`, project kembali `menunggu_penawaran` hanya bila sebelumnya `disetujui` — jalur diselaraskan dengan grup route aktual.)*
 
 ### 5.4 Upload foto dokumentasi
 
@@ -307,7 +309,7 @@ sequenceDiagram
     participant DB as Postgres
 
     U->>FE: pilih foto + caption
-    FE->>API: POST /admin/project-photos (multipart: file, entity_type, entity_id, caption)
+    FE->>API: POST /admin/projects/photos (multipart: file, entity_type, entity_id, caption)
     API->>API: validasi tipe (jpg/png/webp) dan ukuran
     API->>ST: simpan file (nama unik)
     API->>DB: INSERT project_photos (file_path, caption, taken_at, created_by)
@@ -322,7 +324,7 @@ sequenceDiagram
 - **WO-03 — Frontend list & detail**: halaman list (tabel desktop/kartu mobile, filter kategori & status, badge, progress task), halaman detail berseksi Card (Ringkasan, Item Pekerjaan, Penawaran, RAB, Dokumentasi — repo belum punya primitif Tabs), entri menu "Program Kerja" di `navigation/menu.ts`, `api/projects.ts`.
 - **WO-04 — Frontend form & alur keputusan**: dialog program baru; dialog penawaran (repeater line item + catatan eksklusi + upload foto); aksi "Pilih" penawaran; panel perbandingan RAB; toggle status task; format uang `id-ID`; lightbox foto.
 - **WO-05 — Data awal & polish**: input data awal 2 program dari dokumen (listrik & air) + foto dokumen sebagai lampiran (**angka ambigu dikonfirmasi owner dulu**), empty state, responsive mobile, dokumentasi singkat `docs/`.
-- **WO-06 — Deselect penawaran + alert RAB kosong** (keputusan owner 2026-12-01, pasca-WO-05): endpoint `POST /project-quotations/:id/unselect` atomik (dipilih→masuk; project kembali `menunggu_penawaran` bila sebelumnya `disetujui`), tombol "Batalkan pilihan" di UI, panel selisih netral saat `rab_total=0` (temuan WO-05 #2 & #3). Detail: `wo-06-deselect-alert.md`.
+- **WO-06 — Deselect penawaran + alert RAB kosong** (keputusan owner 2026-12-01, pasca-WO-05): endpoint `POST /projects/quotations/:id/unselect` atomik (dipilih→masuk; project kembali `menunggu_penawaran` bila sebelumnya `disetujui`), tombol "Batalkan pilihan" di UI, panel selisih netral saat `rab_total=0` (temuan WO-05 #2 & #3). Detail: `wo-06-deselect-alert.md`.
 
 ### Di luar ruang lingkup (v1)
 

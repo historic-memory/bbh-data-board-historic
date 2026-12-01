@@ -1,16 +1,15 @@
 ---
 title: WO-04 — Void (batalkan) satu batch import kunjungan (fase 3)
 description: Endpoint POST /import-batches/:id/void untuk mengembalikan hasil satu batch commit + tombol "Batalkan batch" di detail riwayat; butuh kolom visit_id di visit_import_rows.
-status: cancelled
+status: planned
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
 # WO-04 — Void (batalkan) satu batch import kunjungan (fase 3)
 
-> **DIBATALKAN (1 Des 2026, keputusan owner):** isi WO ini digabung ke
-> **WO-03** (fase 2+3 dikerjakan sebagai satu paket). Lanjutkan pekerjaan
-> dari WO-03 bagian Lingkup B. File ini dipertahankan sebagai catatan
-> analisis; jangan dikerjakan.
+> **Catatan (1 Des 2026):** dikerjakan **bersama WO-03 sebagai satu paket**
+> (keputusan owner — dev mengerjakan kedua WO sekaligus). Perintah kerja
+> gabungan ada di catatan chat Manager tanggal 1 Des 2026.
 
 ## Konteks
 

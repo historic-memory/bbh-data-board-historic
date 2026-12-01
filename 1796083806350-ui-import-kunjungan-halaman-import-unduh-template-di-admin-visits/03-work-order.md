@@ -1,98 +1,90 @@
 ---
-title: WO-03 — Riwayat batch import + void batch di Template kunjungan (fase 2+3, digabung)
-description: Endpoint list batch, kartu "Riwayat batch import", plus void satu batch (migrasi visit_id, POST /:id/void, tombol Batalkan batch) — satu paket kerja.
+title: WO-03 — Riwayat batch import di Template kunjungan (fase 2)
+description: Endpoint list batch (GET /api/admin/visit/import-batches) + kartu "Riwayat batch import" di TemplatePage kunjungan dengan detail laporan per batch.
 status: planned
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
-# WO-03 — Riwayat batch import + void batch di Template kunjungan (fase 2+3, digabung)
+# WO-03 — Riwayat batch import di Template kunjungan (fase 2)
 
-## Keputusan owner (chat, 1 Des 2026)
+## Konteks
 
-- Buat lengkap untuk **modul kunjungan dulu**.
-- Batch dry-run **ikut tampil** di riwayat dengan badge "Uji kering".
-- Viewer (read-only) **boleh melihat** riwayat (konsisten RBAC `visit.read`).
-- WO-04 (void) **digabung ke WO ini** — dikerjakan sebagai satu paket;
-  WO-04 asli dibatalkan (lihat catatan di akhir file).
+Lanjutan WO-02 di topic yang sama. WO-02 sengaja menunda section
+**"Riwayat batch import"** ke fase 2 dengan dua alasannya: (1) backend belum
+punya endpoint list batch — hanya `GET /api/admin/visit/import-batches/:id`
+(lihat `plugins/visit/plugin.go:104`), dan (2) belum ada keputusan scope.
 
-## Latar
+Owner memutuskan (chat, 1 Des 2026): buat lengkap untuk modul kunjungan dulu,
+dengan dua keputusan berikut:
 
-- WO-02 menunda "Riwayat batch import" karena backend hanya punya endpoint
-  per batch (`GET /api/admin/visit/import-batches/:id`,
-  `plugins/visit/plugin.go:104`) — belum ada endpoint list.
-- Data batch sudah lengkap di `visit_import_batches`
-  (`plugins/visit/model/models.go:88`): id, filename, format, status,
-  dry_run, counters, created_by, created_at.
-- `visit_import_rows` **belum menyimpan tautan ke kunjungan yang dibuat**
-  (tanpa kolom `visit_id`, `plugins/visit/model/models.go:109`) — void yang
-  presisi butuh migrasi skema. Void menebak lewat dedup key = tidak aman.
-- Baris `updated` tidak bisa di-revert otomatis (tidak ada snapshot nilai
-  lama) — void melaporkannya "tidak dapat dikembalikan otomatis".
+- **Batch dry-run ikut tampil** di riwayat, diberi badge "Uji kering"
+  (dry-run juga membuat baris staging — berguna untuk audit).
+- **Viewer (read-only) boleh melihat riwayat** — ini data bacaan, konsisten
+  dengan RBAC `visit.read` pada endpoint `:id` yang sudah ada.
+
+Data batch **sudah lengkap tersimpan** di `visit_import_batches`
+(`plugins/visit/model/models.go:88`): id, filename, format, template_version,
+status, dry_run, counters (total/created/updated/skipped/rejected), error,
+created_by, created_at. Yang belum ada hanya endpoint list + UI-nya.
 
 ## Lingkup
 
-### A. Riwayat batch (fase 2)
+### Backend (plugin visit)
 
-1. **Backend**: service `ListImportBatches` — `visit_import_batches`
-   terbaru-dulu, pagination (limit/offset) + total; endpoint
-   `GET /api/admin/visit/import-batches`, RBAC `visit.read`.
-2. **Frontend**: API client `listImportBatches()` di `src/api/visit.ts`;
-   kartu **"Riwayat batch import"** di
-   `src/pages/admin/visits/TemplatePage.tsx` — tabel waktu, nama file,
-   badge Uji kering/Commit, status, counter (dibuat/diperbarui/dilewati/
-   ditolak), pembuat; klik baris → **detail laporan batch** (reuse endpoint
-   `:id` + view laporan WO-01); pagination mengikuti pola list repo.
+1. **Service** `ListImportBatches` (`plugins/visit/services/import.go`):
+   daftar `ImportBatch` terbaru-dulu (`created_at DESC`), dengan pagination
+   (limit/offset; default & maksimal mengikuti pola list yang sudah ada di
+   repo). Response menyertakan total untuk kebutuhan UI.
+2. **Handler + route** (`plugins/visit/handlers/import.go`,
+   `plugins/visit/plugin.go`):
+   `GET /api/admin/visit/import-batches` — RBAC `visit.read` (middleware
+   `read`, sama seperti endpoint `:id`).
+3. **Unit test**: service + handler, pola `import_db_test.go` /
+   `import_retry_db_test.go`.
 
-### B. Void batch (fase 3)
+### Frontend (webapp)
 
-3. **Migrasi skema**: kolom `visit_id` (nullable string) di
-   `visit_import_rows`; commitImport mengisinya untuk baris action
-   `created`.
-4. **Backend**: service `VoidImportBatch(id, recordedBy)` — hanya batch
-   committed & non-dry-run; satu transaksi: hapus kunjungan via `visit_id`,
-   status batch → `voided` (+ `voided_by`/waktu); baris `updated`/`skipped`
-   tidak diubah, hanya dilaporkan; idempoten. Endpoint
-   `POST /api/admin/visit/import-batches/:id/void`, RBAC `visit.write`;
-   response = ringkasan (dihapus N, tidak dapat dikembalikan M).
-5. **Frontend**: tombol **"Batalkan batch"** di detail riwayat — hanya batch
-   committed & pengguna `visit.write` (viewer → tersembunyi); modal
-   konfirmasi dengan penjelasan konsekuensi; setelah void: badge
-   **"Dibatalkan"** + ringkasan void, daftar ikut menyegarkan.
+4. **API client** (`src/api/visit.ts`): fungsi `listImportBatches()` + tipe
+   respons, mengikuti pola client yang ada.
+5. **TemplatePage kunjungan** (`src/pages/admin/visits/TemplatePage.tsx`):
+   kartu baru **"Riwayat batch import"** di bawah kartu laporan:
+   - tabel: waktu, nama file, badge "Uji kering" (dry-run) / "Commit",
+     status batch, ringkasan counter (dibuat/diperbarui/dilewati/ditolak),
+     oleh siapa;
+   - klik baris → **detail laporan batch** reuse endpoint `:id` + view
+     laporan yang sudah ada (komponen/kartu laporan WO-01);
+   - pagination/load-more mengikuti pola list di repo;
+   - viewer tetap bisa melihat riwayat (aksi yang disembunyikan hanya aksi
+     tulis — riwayat tidak punya aksi tulis di WO ini).
+6. **RBAC**: akun tanpa `visit.read` → 403 dari endpoint; UI tetap pola
+   standar (tanpa URL backend absolut di bundle).
 
-### Penjagaan kualitas
+## Di luar scope (jangan dikerjakan)
 
-6. Unit test backend (list, void sukses, void dry-run ditolak, void ganda
-   idempoten, baris updated dilaporkan) — pola `import_db_test.go`.
-7. `go test` plugin visit hijau; `npm run build` hijau; Playwright: impor →
-   batch muncul di riwayat → buka detail → void → kunjungan hilang dari
-   daftar, batch bertanda Dibatalkan. Update docs modul kunjungan.
-
-## Di luar scope
-
-- Revert nilai lama baris `updated` (butuh before-image — open item).
-- Hapus baris staging/riwayat itu sendiri (riwayat tersimpan untuk audit).
-- Riwayat/void untuk modul lain (secondary, residents, needs, warehouse,
-  sec, hsh) — keputusan penyeragaman terpisah.
-- Refactor TemplatePage jadi komponen shared; plugin selain `visit`.
+- Rollback/void batch → **WO-04** (terpisah, fase 3).
+- Section riwayat di TemplatePage modul lain (secondary, residents, needs,
+  warehouse, sec, hsh) — belum diputuskan penyeragamannya.
+- Refactor TemplatePage menjadi komponen shared.
+- Perubahan di plugin selain `visit`.
 
 ## Acceptance Criteria
 
-- AC-1: `GET /api/admin/visit/import-batches` — daftar terbaru-dulu + total,
-  pagination, RBAC `visit.read`, tanpa hak → 403.
-- AC-2: Kartu "Riwayat batch import" tampil lengkap (termasuk batch
-  dry-run); klik baris membuka detail laporan konsisten dengan laporan
-  WO-01.
-- AC-3: Commit mengisi `visit_id` pada baris `created`; migrasi aman untuk
-  data lama (NULL).
-- AC-4: Void batch committed menghapus kunjungan buatan batch & menandai
-  `voided` dalam satu transaksi tanpa sisa yatim; void batch dry-run/
-  staged/failed ditolak; void ganda tidak menghapus dua kali.
-- AC-5: Tombol "Batalkan batch" hanya untuk batch committed + `visit.write`;
-  konfirmasi eksplisit sebelum eksekusi; setelah void badge "Dibatalkan".
-- AC-6: Semua test & build hijau (AC penjagaan kualitas poin 7).
+- AC-1: `GET /api/admin/visit/import-batches` mengembalikan daftar batch
+  terbaru-dulu + total; mendukung pagination; RBAC `visit.read`; akun tanpa
+  hak → 403.
+- AC-2: TemplatePage kunjungan menampilkan kartu "Riwayat batch import"
+  berisi waktu, nama file, badge Uji kering/Commit, status, counter, dan
+  pembuat — termasuk batch dry-run.
+- AC-3: Klik baris riwayat membuka detail laporan batch (batch + barisnya)
+  via endpoint `:id`, tampilan konsisten dengan laporan WO-01.
+- AC-4: Batch dry-run tidak tampil di daftar → gagal; batch commit tampil
+  dengan counter yang cocok dengan laporan sesi impornya.
+- AC-5: `go test` plugin visit hijau; `npm run build` hijau; Playwright:
+  impor file → batch muncul di riwayat → buka detail riwayat.
 
 ## Catatan
 
-- Open item: revert baris `updated` (before-image) — hanya jika dibutuhkan.
-- Open item penyeragaman riwayat batch ke modul lain — bahas terpisah.
-- WO-04 lama (void) dibatalkan karena digabung ke WO ini.
+- Status: **planned** — dikerjakan bersama WO-04 sebagai satu paket
+  (keputusan owner, 1 Des 2026).
+- Open item fase 3 lanjutan: revert baris `updated` (butuh before-image).
+- Open item penyeragaman: riwayat batch untuk modul lain — bahas terpisah.

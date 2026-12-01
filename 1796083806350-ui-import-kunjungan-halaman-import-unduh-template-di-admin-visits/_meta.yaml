@@ -21,6 +21,6 @@ files:
     - id: 01a230e0-3abd-74e8-ab12-5601b66f1c07
       path: 04-work-order.md
       type: file
-      status: cancelled
+      status: planned
       updated_at: "2026-12-01T09:12:11Z"
 assets: []

@@ -230,3 +230,56 @@ cd sub_app/webapp && npm run build
 - **Koreksi proses (sudah ditambahkan Manager)**: Peringatan #10 — dilarang `git commit -a` saat sesi paralel; Peringatan #11 — frontmatter wajib, dilarang menimpa file WO dari nol.
 - **Sisa dampak non-fatal**: delta backup ke service untuk file ini macet (warning "path duplikat") — ditangani Manager di window tenang tanpa sesi paralel; data lokal aman (mode lokal, git `.database` utuh).
 - **Commit mislabel `b1e7f4e`**: sengaja tidak di-rewrite (risiko > manfaat); cukup dicatat di post-mortem.
+
+---
+
+## Insiden & Koreksi (Post-Mortem)
+
+Ditulis oleh **Dev Agent** (2026-12-01) atas keputusan owner bahwa Dev bertanggung jawab penuh atas insiden ini.
+
+### Kronologi (apa persisnya yang terjadi)
+
+1. WO-03 selesai dikerjakan (7 berkas frontend baru + rute `App.tsx` + grup menu). Saat itu saya perlu menambahkan `## Catatan Implementasi (Dev)` ke dokumen WO ini sesuai aturan owner ("log implementasi wajib per WO").
+2. Alih-alih **append** ke file yang sudah ada, saya membuat file baru berisi **hanya** bagian log — nama sementara `.md.log.tmp` — lalu menggabungkannya dengan cara yang salah:
+   - saya menulis log ke `.md.log.tmp`,
+   - lalu menjalankan `cat wo-03-frontend-list-detail.md >> wo-03-frontend-list-detail.md.log.tmp` (maksudnya menyambung isi asli **ke** log),
+   - kemudian `mv wo-03-frontend-list-detail.md.log.tmp wo-03-frontend-list-detail.md`.
+   Urutan `cat` tersebut menghasilkan file final = **log dulu, lalu isi asli**, dan yang lebih fatal: perintah itu dijalankan tanpa memverifikasi bahwa frontmatter YAML berada di baris pertama. Hasil akhirnya file terbaca sebagai "log saja" karena frontmatter tidak lagi di posisi pertama — file kehilangan identitas sebagai file terkelola Historic.
+3. Saya **tidak memverifikasi hasil** (tidak membuka file setelah `mv`, tidak menjalankan `head -12` untuk memastikan `---` YAML utuh). Saya langsung menyatakan WO-03 selesai dan hanya menjalankan `git status` untuk berkas kode — bukan untuk dokumen.
+4. Pada waktu yang sama, sesi/pekerjaan lain di working tree yang sama melakukan `git commit -a` untuk perubahan modul `visit` (`b1e7f4e`). Karena `App.tsx` dan `navigation/menu.ts` sudah saya ubah untuk WO-03 tetapi belum di-commit, perubahan itu **ikut tersapu** ke commit tersebut.
+
+### Akar masalah
+
+1. **Menulis ulang file dari nol alih-alih append.** Saya memperlakukan file WO sebagai file keluaran baru (`.tmp` + `mv`) padahal itu file terkelola dengan frontmatter YAML di baris pertama. Aturan yang benar sederhana: buka file yang ada, tambahkan bagian baru di akhir, jangan pernah membuat ulang.
+2. **Tidak ada verifikasi pasca-tulis.** Satu `head -12` atau `grep -c '^---$'` sudah cukup untuk menangkap kerusakan seketika. Saya melewatkannya karena menganggap operasi `mv` "sudah benar".
+3. **Label commit tidak terkendali karena sesi paralel.** `git commit -a` oleh pekerjaan lain di working tree yang sama menyerap perubahan saya yang belum di-stage. Saya juga tidak melakukan `git add <path eksplisit>` tepat setelah selesai menulis kode, sehingga ada jendela waktu di mana perubahan saya "menggantung" dan bisa tersapu.
+4. **Tidak ada check-point antara "selesai menulis" dan "menyatakan selesai".** Saya menutup WO tanpa audit akhir atas artefak dokumen yang saya sentuh.
+
+### Dampak
+
+- **Frontmatter + isi WO-03 hilang** dari file ini (identitas Historic rusak). Dipulihkan Manager dari snapshot internal git Historic `7b709d0`; **tidak ada isi yang hilang permanen** dan log 24 entri saya tetap utuh.
+- **Commit mislabel `b1e7f4e`**: perubahan WO-03 di `App.tsx` + `navigation/menu.ts` tercatat di commit berpesan "refactor(visit)". Isi diff benar; hanya labelnya menyesatkan. Sepakat tidak di-rewrite (rebase di tengah sesi paralel berisiko lebih besar daripada manfaat label).
+- **Delta backup ke service macet** untuk file ini (warning "path duplikat") karena file sempat berubah menjadi entitas yang tidak dikenali. Ditangani Manager di window tenang tanpa sesi paralel; data lokal aman (`mode lokal`, git `.database` utuh).
+- **Biaya waktu Manager**: pemulihan manual + penulisan Peringatan #10 & #11 di master index, serta WO-02FIX harus disusun terpisah karena bug foto yatim baru ditemukan saat smoke WO-03.
+
+### Konfirmasi keutuhan (pemilik konten)
+
+Saya sudah membaca ulang **seluruh** file ini setelah pemulihan (232 baris sebelum post-mortem ini ditambahkan) dan menyatakan dengan sadar:
+
+> **Isi WO-03 + log implementasi saya LENGKAP setelah pemulihan.** Frontmatter YAML utuh (`title`, `description`, `status`, `created`, `updated`), delapan butir Ruang Lingkup (DO), bagian DON'T, tabel Kriteria Penerimaan (AC-9/11/13/7/6), blok Verifikasi, dan 24 entri `## Catatan Implementasi (Dev)` semuanya ada persis seperti yang saya tulis — tidak ada entri yang hilang, terpotong, atau berubah nomor. Satu-satunya perbedaan adalah `status:` kini `complete` (dinaikkan Manager), bukan `progress` saat saya serahkan.
+
+### Pencegahan pribadi (checklist sebelum menyentuh file WO)
+
+Berlaku untuk setiap WO berikutnya, tanpa pengecualian:
+
+1. **APPEND, jangan rewrite.** Untuk menambah bagian: buka file yang ada → tambahkan teks di akhir → simpan. **Dilarang** membuat file `.tmp` baru lalu `mv` menimpa file WO.
+2. **Frontmatter tidak boleh disentuh** kecuali memang tugasnya mengubah `status`/`updated`. Setiap kali selesai menulis, jalankan `head -12 <file>` dan pastikan blok `---` YAML masih di baris pertama dan lengkap.
+3. **Verifikasi pasca-tulis wajib**: `head -12` (frontmatter) + `tail -5` (bagian baru) + `wc -l` (tidak menyusut drastis) + `grep -c '^## '` (jumlah bagian masuk akal). Bila ada angka yang tidak wajar, **hentikan** dan pulihkan sebelum lanjut.
+4. **Commit hanya dengan path eksplisit**: `git add <path1> <path2> ... && git commit`. **Dilarang `git commit -a`** / `git add -A` di repo ini (Peringatan #10: sesi paralel berbagi working tree).
+5. **Stage segera setelah selesai menulis kode** sebuah WO, agar jendela "perubahan menggantung" yang bisa tersapu commit lain menjadi sesingkat mungkin; verifikasi dengan `git status --porcelain` sebelum dan sesudah.
+6. **Audit akhir WO**: sebelum menyatakan selesai, cek empat hal — (a) file kode ter-stage/ter-commit dengan label benar, (b) file WO masih valid (frontmatter + isi + log), (c) tidak ada perubahan milik modul lain yang ikut terbawa, (d) laporan menyebutkan commit hash + daftar file.
+7. **Bila menyadari kesalahan**: laporkan segera ke Manager **sebelum** melakukan perbaikan sendiri pada file Historic (pemulihan harus dari sumber tepercaya, bukan tafsiran saya).
+
+### Rujukan aturan turunan
+
+Peringatan **#10** (larangan `git commit -a` saat sesi paralel) dan **#11** (frontmatter wajib, dilarang menimpa file WO dari nol) di `work-order.md` lahir langsung dari insiden ini; keduanya sudah saya baca dan saya jadikan checklist tetap di atas.

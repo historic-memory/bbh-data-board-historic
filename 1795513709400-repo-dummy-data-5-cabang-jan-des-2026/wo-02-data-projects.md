@@ -67,3 +67,105 @@ JSON per cabang: `{branch, seed, generated_at_note, programs: [4 program]}`. Tia
 | D-3 | `verify_projects.py` lulus semua (aritmetika, enum, konsistensi status↔penawaran↔task, penanda). |
 | D-4 | README + push GitHub; commit bertahap rapi. |
 | D-5 | Data xlsx lama, `verify.py`, repo aplikasi, dan kelima instance: **tersentuh nol**. |
+
+## Catatan Implementasi (Dev)
+
+Repo kerja: `~/workspaces/bbh-dummy-data` → `AkasaTechDev/bbh-dummy-data`
+(branch `main`). Repo `bbh-data-board` hanya dibaca; kelima instance tidak
+disentuh.
+
+### Berkas
+
+| Berkas | Isi |
+|---|---|
+| `projects/{bali,jogja,semarang,lombok,java-children}.yaml` | profil cabang; seed projects **terpisah** 1001/1101/1202/1303/1404, `status_rotation` 0..3, 6 vendor fiktif, 3 kandidat judul per kategori, catatan eksklusi per kategori |
+| `generate_projects.py` | generator deterministik (`--branch` berulang / semua, `--out`); katalog harga & RAB mengikuti angka dokumen Sarpras |
+| `data/projects/*.json` | 5 berkas, 4 program per cabang (20 program) |
+| `verify_projects.py` | verifikasi offline, berkas **terpisah** dari `verify.py` xlsx |
+| `README.md` | bagian "Data dummy projects" (+ struktur repo diperbarui) |
+
+### Keputusan implementasi
+
+1. **Seed terpisah & unik.** Seed projects (1001…1404) berbeda dari seed xlsx
+   (101…505) dan divalidasi unik antar cabang di `load_profiles()`, jadi
+   mengubah salah satu dataset tidak menggeser yang lain.
+2. **Determinisme tanpa jam.** Semua acak dari
+   `random.Random(seed*1000 + index*37)`; tidak ada `time.time()`,
+   `os.urandom`, atau hash bergantung `PYTHONHASHSEED`. Dibuktikan
+   `sha256sum` dua kali generate → identik.
+3. **Mix 1:1:1:1 tanpa cabang kembar.** Status = `(index + status_rotation) % 4`
+   atas urutan kategori tetap, jadi mix selalu tepat 1:1:1:1 tetapi kategori
+   mana yang `draft` berbeda tiap cabang (bali & java-children sama karena
+   rotasi 0; jogja 1, semarang 2, lombok 3).
+4. **Tanggal masuk akal per status.** `START_WINDOWS` menempatkan program
+   `selesai` paling awal (Feb–Apr) dan `draft` paling akhir (Sep–Okt);
+   `target_end_date = start + weeks×7 − 1`. Verifier memeriksa konsistensi
+   ini, bukan sekadar urutan.
+5. **Aritmetika dihitung saat generate**, persis aturan server
+   (`ROUND(qty × unit_price)`, Σ line_total, `ROUND(volume × unit_price)`),
+   sehingga berkas sudah final dan tidak butuh recalculation saat diimpor.
+6. **RAB sengaja ≠ penawaran** (pola dokumen: RAB tandon 12,5 jt vs penawaran
+   6,9 jt). `budget_items` punya `unit` terbatas `m|unit` mengikuti ERD/DDL
+   `project_budget_items`; line item penawaran memakai 7 satuan penuh.
+7. **Qty realistis per satuan** (`pick_qty`): pecahan hanya untuk `m`
+   (`2,5 m`), satuan diskret selalu bulat, `ok` selalu 1 — mencegah
+   `0,5 buah` yang terbaca seperti salah input.
+8. **`ref` program** (`<key>-p1`…`p4`) dipakai sebagai pengenal stabil untuk
+   diff; **bukan** UUID, karena berkas ini bukan hasil insert API.
+9. **`notes` dua bagian**: eksklusi kategori + tag `[Dummy <Cabang>]`,
+   keduanya diperiksa verifier (`belum termasuk` dan tag cabang).
+
+### Perbaikan yang muncul saat verifikasi
+
+- `VENDOR_EXCLUSIONS` semula memuat "Harga berlaku 14 hari sejak tanggal
+  penawaran." tanpa frasa "belum termasuk" → 8 pemeriksaan gagal. Diganti
+  "Belum termasuk biaya survei ulang & penyesuaian lokasi." agar seluruh notes
+  penawaran konsisten memuat eksklusi.
+- Satuan RAB semula memakai `ls` (tidak ada di DDL `project_budget_items`) →
+  diganti `unit`. Satuan `ls` tetap dipakai di line item penawaran (sesuai
+  `project_quotation_items`).
+- Jendela tanggal semula `month = 2 + ((index*2 + seed) % 10)` yang bisa
+  melewati Desember untuk durasi 8 minggu; diganti `START_WINDOWS` per status.
+
+### Verifikasi (output)
+
+```
+$ python3 generate_projects.py && python3 generate_projects.py
+$ sha256sum data/projects/*.json  (dua kali)  ->  diff KOSONG (byte identik)
+
+$ python3 verify_projects.py
+922/922 pemeriksaan lulus
+
+$ ls -l data/projects/
+18115 bali.json      19235 java-children.json   18993 jogja.json
+18264 lombok.json    18043 semarang.json        (total 92.650 byte)
+
+$ git -C ~/workspaces/bbh-dummy-data status --short   -> kosong
+$ git -C ~/workspaces/bbh-data-board status --short   -> kosong
+$ curl -s http://localhost:8082/healthz               -> {"status":"ok"} (HTTP 200)
+```
+
+Per cabang: 4 program, 1 per kategori, mix `draft/menunggu_penawaran/
+disetujui/selesai` tepat satu masing-masing; task 3-5; penawaran tepat 2
+dengan `dipilih` hanya di `disetujui`/`selesai`; RAB 2-4 item. Berkas lama
+(`generate.py`, `verify.py`, `validate-all.sh`, 300 xlsx) **tidak berubah**
+(`git diff` hanya README).
+
+### Commit & push
+
+- `75e460a` feat(projects): profil 5 cabang + generator & verifikasi data projects
+- `9988e2b` data(projects): 5 berkas JSON, 4 program per cabang
+- `70e5aff` docs: bagian "Data dummy projects" — generate, bentuk, semantik status, aritmetika
+- Remote `main` = `70e5aff799d399af67a4f262c4da83334b38cd16` (tracking bersih).
+
+### Keberatan / catatan
+
+1. `status_rotation: 0` untuk bali **dan** java-children membuat pemetaan
+   kategori→status dua cabang itu identik. Mix status tetap sah dan isi
+   (judul, vendor, angka, tanggal) berbeda; kalau dianggap mengganggu, ubah
+   rotasi java-children ke 4 (tetap ≡ 0) tidak menolong — perlu kategori
+   urutan berbeda atau rotasi pecahan. Tidak diubah karena WO hanya meminta
+   mix 1:1:1:1.
+2. Berkas tidak memuat foto (tidak ada berkas gambar di repo dan tidak
+   dikarang), sesuai temuan WO-05 #(d) di topic sarpras.
+3. Status WO dibiarkan `progress` — penutupan & rekap dilakukan Manager.

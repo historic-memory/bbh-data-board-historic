@@ -1,7 +1,7 @@
 ---
 title: WO-04 — Void (batalkan) satu batch import kunjungan (fase 3)
 description: Endpoint POST /import-batches/:id/void untuk mengembalikan hasil satu batch commit + tombol "Batalkan batch" di detail riwayat; butuh kolom visit_id di visit_import_rows.
-status: planned
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -92,3 +92,55 @@ Temuan analisis (Manager, 1 Des 2026) yang memengaruhi desain:
 - Open item: revert baris `updated` (butuh before-image) — hanya jika
   dibutuhkan nyata.
 - Open item penyeragaman riwayat batch ke modul lain tetap terpisah.
+
+## Laporan Dev
+
+Dikerjakan bersama WO-03 sebagai satu paket.
+
+**Migrasi** `2026_12_01_100000_add_visit_import_void` (versi 4):
+`visit_import_rows.visit_id` (NULL = baris tidak membuat booking, termasuk data
+lama), `voided_by`/`voided_at` di `visit_import_batches`, CHECK status +
+`voided`, dan CHECK action diubah agar menerima `updated` (konstanta Go sudah
+ada tetapi CHECK lama menolaknya, sehingga baris `updated` mustahil disimpan
+dan tidak bisa dilaporkan). Down migration mengembalikan batch `voided` ke
+`committed` sebelum CHECK lama dipasang ulang.
+
+**Backend**
+
+- `commitImport` mengisi `row.VisitID` untuk aksi `created`;
+  `finishImportBatch` menulis `visit_id` **hanya** untuk baris `created`
+  (baris `skipped` membawa id booking LAMA di laporannya — tidak boleh
+  tertaut).
+- `VoidImportBatch(id, recordedBy)` satu transaksi: validasi status → hapus
+  booking via `visit_id` (dedup id dalam transaksi) → set batch `voided` +
+  `voided_by/voided_at`. Dry-run → `400`; `staged`/`failed` → `400`; `voided`
+  → `already_voided:true, deleted:0` (idempoten, tidak hapus dua kali). Baris
+  `updated`/`skipped` tidak diubah, dilaporkan di `not_restorable` +
+  `not_restorable_rows`. Baris `created` tanpa `visit_id` (data pra-migrasi)
+  tidak ditebak — dibiarkan, tidak dihapus.
+- `POST /api/admin/visit/import-batches/:id/void` — guard `write`
+  (`visit.write`); PAT read-only → `403`; batch tidak ada → `404`.
+
+**Frontend** — `voidImportBatch()` di `api/visit.ts`; tombol **"Batalkan
+batch"** di footer detail riwayat, hanya bila `visit.write` **dan** batch
+`committed` **dan** non-dry-run; modal konfirmasi menyebut jumlah kunjungan yang
+akan dihapus dan memperingatkan bila batch punya baris `updated`. Setelah void:
+badge berubah "Dibatalkan", Alert ringkasan void tampil, daftar riwayat
+menyegarkan diri.
+
+**Bukti**
+
+- `go test ./plugins/visit/...` ok (10 test baru di
+  `services/import_void_db_test.go`: list, tautan `visit_id`, void sukses,
+  dry-run/staged/failed ditolak, void ganda, baris `updated` dilaporkan,
+  `skipped` tidak menghapus booking lama, id tidak dikenal).
+- `npm run build` ok.
+- Playwright (root di `100.125.175.34:8082`): impor commit 2 baris → batch
+  muncul di riwayat → Detail → Batalkan batch → konfirmasi → "Dibatalkan — 2
+  kunjungan dihapus" → `GET /visits?q=Uji Void` = 0. Viewer: riwayat terlihat,
+  tombol void tidak ada, `POST void` → `403`. Void ganda → `200`
+  `already_voided:true`.
+- Bruno: `visit/28` (commit), `29` (void), `30` (dry-run `400`), `31` (ganda)
+  hijau.
+
+**Status: complete.**

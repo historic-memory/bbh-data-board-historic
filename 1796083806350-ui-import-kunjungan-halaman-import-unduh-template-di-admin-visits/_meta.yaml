@@ -16,11 +16,11 @@ files:
     - id: 01a230dd-ff94-72b1-a332-7ade1c705308
       path: 03-work-order.md
       type: file
-      status: planned
+      status: complete
       updated_at: "2026-12-01T09:09:44Z"
     - id: 01a230e0-3abd-74e8-ab12-5601b66f1c07
       path: 04-work-order.md
       type: file
-      status: planned
+      status: complete
       updated_at: "2026-12-01T09:12:11Z"
 assets: []

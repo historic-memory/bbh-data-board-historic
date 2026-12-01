@@ -1,7 +1,7 @@
 ---
 title: WO-03 — Riwayat batch import di Template kunjungan (fase 2)
 description: Endpoint list batch (GET /api/admin/visit/import-batches) + kartu "Riwayat batch import" di TemplatePage kunjungan dengan detail laporan per batch.
-status: planned
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -88,3 +88,29 @@ created_by, created_at. Yang belum ada hanya endpoint list + UI-nya.
   (keputusan owner, 1 Des 2026).
 - Open item fase 3 lanjutan: revert baris `updated` (butuh before-image).
 - Open item penyeragaman: riwayat batch untuk modul lain — bahas terpisah.
+
+## Laporan Dev
+
+Dikerjakan bersama WO-04 sebagai satu paket.
+
+- `services.ListImportBatches(limit, offset)` → `ORDER BY created_at DESC, id
+  DESC`, memakai `normalizePaging` (default 25, maks 200) yang sama dengan list
+  visitor/visit; mengembalikan `(rows, total)`.
+- `GET /api/admin/visit/import-batches` — guard `read` (`visit.read`), respons
+  `{items,total}` lewat `newListResponse`.
+- Frontend: `listImportBatches()` di `api/visit.ts`; kartu **"Riwayat batch
+  import"** di `TemplatePage.tsx` (`ImportHistoryCard`) berisi waktu, berkas,
+  badge Uji kering/Commit, badge status, counter (dibuat/diperbarui/dilewati/
+  ditolak), pembuat (8 karakter awal id, `title` = id lengkap), tombol Detail,
+  dan `Pagination` limit/offset 10.
+- Klik **Detail** membuka `Modal` berisi ringkasan + tabel laporan yang sama
+  dengan laporan impor (`ReportTable`), datanya dari `GetImportBatch(:id)`.
+- Batch uji kering tampil dengan badge "Uji kering"; viewer melihat riwayat
+  penuh (hanya aksi tulis yang digating).
+
+Bukti: `go test ./plugins/visit/...` ok; `npm run build` ok; Playwright di
+`/visits/template` menampilkan 3 batch (2 commit + 1 dry-run) dan detail batch
+terbuka dengan baris laporan lengkap (HP ternormalisasi tampil). Smoke API:
+`api-tests/visit/27-List-import-batches.bru` hijau.
+
+**Status: complete.**

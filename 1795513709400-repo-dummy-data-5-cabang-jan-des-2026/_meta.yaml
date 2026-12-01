@@ -17,6 +17,6 @@ files:
     - id: 01a230af-b703-7258-8378-ff005268a885
       path: wo-02-data-projects.md
       type: file
-      status: progress
+      status: complete
       updated_at: "2026-12-01T08:50:33Z"
 assets: []

@@ -1,7 +1,7 @@
 ---
 title: 'WO-02: Push & Deploy Modul Projects ke 4 Cabang Non-Bali + Verifikasi Bali'
 description: 'Deploy hasil WO-01..06 topic 1796085443546 (plugin projects) ke instance cabang: push origin/master dari repo utama, git pull per clone cabang, docker compose up -d --build, verifikasi (healthz, tabel projects*, permission seed, API & menu UI). Bali 8082 ikut diverifikasi. Izin push = keputusan owner 2026-12-01.'
-status: progress
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

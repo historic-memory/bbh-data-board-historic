@@ -1,7 +1,7 @@
 ---
 title: 'SPEC: Projects — Program Kerja Sarana & Prasarana (Listrik & Air)'
 description: 'Modul projects (Program Kerja / sarpras) bbh-data-board: program kerja fisik rumah asuh (kategori listrik/air/dll), item pekerjaan, penawaran vendor + line item, RAB, dokumentasi foto, catatan eksklusi. Memuat ERD, DDL usulan, dan sequence design. WO menyusul setelah SPEC disetujui.'
-status: review
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

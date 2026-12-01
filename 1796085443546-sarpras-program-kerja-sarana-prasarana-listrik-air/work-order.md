@@ -1,7 +1,7 @@
 ---
 title: 'Work Order (Master Index): Projects — Program Kerja Sarana & Prasarana'
 description: 'Master index 5 WO plugin projects (issue feature Program Kerja Sarpras): WO-01 skema+model+permission+registrasi, WO-02 API backend CRUD+transaksi+photos+swagger, WO-03 frontend list+detail, WO-04 frontend form+alur keputusan, WO-05 data awal+polish. Memuat peta source file:line untuk Dev Agent.'
-status: planned
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

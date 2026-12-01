@@ -1,7 +1,7 @@
 ---
 title: 'WO-01: Skema, Model, Permission & Registrasi Plugin projects'
 description: Migrasi versioned 6 tabel projects (+down), seed permission projects.read/write di plugin auth, model gorm UUID v7, skeleton plugin projects + registrasi di cmd/server & cmd/console, test tabel+model. Tanpa routes/handlers.
-status: progress
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

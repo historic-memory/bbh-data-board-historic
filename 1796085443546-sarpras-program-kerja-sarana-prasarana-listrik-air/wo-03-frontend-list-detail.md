@@ -1,7 +1,7 @@
 ---
 title: 'WO-03: Frontend Projects — Route, Menu, API Client, List & Detail (Read-Only)'
-description: 'Route /projects + /projects/:id di App.tsx, NavGroup Program Kerja di menu.ts, api/projects.ts lengkap (semua fungsi sesuai kontrak WO-02), lib/projectFields.ts, ProjectListPage (tabel+kartu, filter, pagination) dan ProjectDetailPage Card ber-stack read-only + grid foto blob/ObjectURL. Tanpa form/mutasi (WO-04).'
-status: planned
+description: Route /projects + /projects/:id di App.tsx, NavGroup Program Kerja di menu.ts, api/projects.ts lengkap (semua fungsi sesuai kontrak WO-02), lib/projectFields.ts, ProjectListPage (tabel+kartu, filter, pagination) dan ProjectDetailPage Card ber-stack read-only + grid foto blob/ObjectURL. Tanpa form/mutasi (WO-04).
+status: progress
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

@@ -1,7 +1,7 @@
 ---
 title: 'WO-02: API Backend Plugin projects — CRUD, Transaksi Keputusan, Photos, Swagger'
 description: 'Services + handlers + routes plugin projects: CRUD project/task/quotation(+items)/budget-item, select penawaran atomik (partial unique), recalc uang via SQL numerik, transisi status, upload/serve/delete foto via storage.Store, guard projects.read/write, swagger + test. Kontrak API dibekukan di WO ini.'
-status: progress
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

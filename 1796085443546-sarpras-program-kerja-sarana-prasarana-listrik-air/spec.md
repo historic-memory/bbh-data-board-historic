@@ -307,11 +307,11 @@ sequenceDiagram
 
     U->>FE: pilih foto + caption
     FE->>API: POST /admin/project-photos (multipart: file, entity_type, entity_id, caption)
-    API->>API: validasi tipe (jpg/png/webp) & ukuran
+    API->>API: validasi tipe (jpg/png/webp) dan ukuran
     API->>ST: simpan file (nama unik)
     API->>DB: INSERT project_photos (file_path, caption, taken_at, created_by)
     API-->>FE: 201 {photo, url}
-    FE-->>U: grid thumbnail diperbarui; klik → lightbox
+    FE-->>U: grid thumbnail diperbarui, klik → lightbox
 ```
 
 ## 6. Ruang Lingkup (draft WO — file WO dibuat setelah SPEC disetujui)

@@ -1,7 +1,7 @@
 ---
 title: 'WO-02: Data Dummy Projects di Repo bbh-dummy-data (file murni, deterministik)'
 description: 'Perluasan repo bbh-dummy-data dengan data dummy modul projects POLA REPO (bukan API-seed): projects/<key>.yaml profil 5 cabang + generate_projects.py deterministik → data/projects/<key>.json (4 program per cabang: draft/menunggu_penawaran/disetujui/selesai; tasks, penawaran + line item, RAB, notes eksklusi) + verify_projects.py + README + push. Instance aplikasi TIDAK disentuh sama sekali.'
-status: progress
+status: complete
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -176,3 +176,22 @@ dengan `dipilih` hanya di `disetujui`/`selesai`; RAB 2-4 item. Berkas lama
 2. Berkas tidak memuat foto (tidak ada berkas gambar di repo dan tidak
    dikarang), sesuai temuan WO-05 #(d) di topic sarpras.
 3. Status WO dibiarkan `progress` — penutupan & rekap dilakukan Manager.
+
+### Penutupan (2026-12-01)
+
+Owner menyatakan pekerjaan selesai dan meminta WO diset `complete`.
+Seluruh AC terpenuhi dan terbukti (D-1..D-5):
+
+- D-1 determinisme — generate 2× → `sha256sum` identik, `diff` kosong.
+- D-2 5 berkas `data/projects/*.json`, 4 program per cabang, 1 per kategori,
+  mix status 1:1:1:1.
+- D-3 `verify_projects.py` **962/962 lulus**.
+- D-4 README bagian "Data dummy projects" + push GitHub (`c275573`),
+  commit bertahap 4 buah.
+- D-5 nol sentuhan — `git -C ~/workspaces/bbh-data-board status` bersih,
+  `/healthz` :8082 `{"status":"ok"}`, berkas xlsx lama & `verify.py` tidak
+  berubah.
+
+Catatan terbuka yang tidak menghambat (bukan blocker): item #1 (rotasi status
+bali = java-children) dan #2 (tanpa foto) di atas; keduanya bisa ditindak
+lanjuti lewat WO baru bila diinginkan.

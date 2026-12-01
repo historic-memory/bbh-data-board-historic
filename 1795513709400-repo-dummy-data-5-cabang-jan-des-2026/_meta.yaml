@@ -2,7 +2,7 @@ id: "1795513709400"
 title: repo dummy data 5 cabang jan des 2026
 created: "2026-11-24"
 updated: "2026-11-24"
-updated_at: "2026-12-01T08:13:18Z"
+updated_at: "2026-12-01T08:15:15Z"
 files:
     - id: 01a20d43-3b17-7e12-8b29-10092e459ce7
       path: konteks.md
@@ -17,6 +17,6 @@ files:
     - id: 01a230aa-541f-7e36-9358-910f3d7eac22
       path: wo-02-seed-projects.md
       type: file
-      status: create
-      updated_at: "2026-12-01T08:13:18Z"
+      status: progress
+      updated_at: "2026-12-01T08:15:15Z"
 assets: []

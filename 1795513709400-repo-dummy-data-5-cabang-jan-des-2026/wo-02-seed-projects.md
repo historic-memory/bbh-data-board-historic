@@ -1,7 +1,7 @@
 ---
 title: 'WO-02: Seed Data Dummy Projects ke 4 Cabang (via API — deterministik & idempoten)'
 description: 'Perluasan repo bbh-dummy-data untuk modul projects (TIDAK punya import xlsx — D-11): skrip seed_projects.py + profil projects/*.yaml, buat 4 program/cabang via API dengan mix status (draft/menunggu_penawaran/disetujui/selesai), penanda [DUMMY], deterministik & idempoten. Prasyarat: WO-02 deploy (topic 1795514642792) selesai. Push repo dummy diizinkan owner. Bali TIDAK di-seed.'
-status: planned
+status: progress
 created: "2026-12-01"
 updated: "2026-12-01"
 ---

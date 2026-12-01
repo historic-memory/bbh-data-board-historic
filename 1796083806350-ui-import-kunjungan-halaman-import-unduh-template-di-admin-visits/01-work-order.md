@@ -1,7 +1,7 @@
 ---
 title: WO-01 — Halaman import kunjungan + unduh template
 description: UI admin untuk unduh template, dry-run preview, dan commit import CSV/XLSX kunjungan di /visits; backend & API client sudah siap.
-status: planned
+status: review
 created: "2026-12-01"
 updated: "2026-12-01"
 ---
@@ -58,3 +58,47 @@ Endpoint backend yang sudah ada — **tidak perlu perubahan backend**:
   re-import total.
 - Parser backend menangani BOM + CRLF dari ekspor Notion — file boleh
   diunggah apa adanya.
+
+## Catatan Implementasi (Dev)
+
+Status: **review** — implementasi frontend selesai, build & E2E hijau.
+
+### File yang diubah
+
+| File | Perubahan |
+|---|---|
+| `sub_app/webapp/src/pages/admin/visits/ImportPage.tsx` | **baru** — halaman `/visits/import` (unduh template, uji kering, konfirmasi, laporan batch) |
+| `sub_app/webapp/src/App.tsx` | route `/visits/import` (sebelum `/visits/:id`) |
+| `sub_app/webapp/src/navigation/menu.ts` | item nav "Import Kunjungan" di grup `kunjungan` |
+| `sub_app/webapp/src/pages/admin/visits/VisitListPage.tsx` | tombol "Import" di header (hanya `visit.write`) |
+| `sub_app/webapp/src/api/visit.ts` | tipe `ImportBatchRow`, `ImportBatchReport.rows` bertipe, fix `Content-Type: multipart/form-data` |
+
+Tanpa perubahan backend/Go/migrasi.
+
+### Deviasi dari WO (dan alasannya)
+
+1. **Fix multipart di `api/visit.ts`** — axios instance default memakai
+   `Content-Type: application/json`, sehingga upload multipart terkirim sebagai
+   JSON dan backend jatuh ke fallback body mentah ⇒ semua baris ditolak
+   (`kolom wajib "Nama" tidak ditemukan`). Tanpa fix ini fitur tidak bisa
+   dipakai sama sekali. Pola sama dengan `api/wh.ts` dan `api/hsh.ts`.
+2. **Tipe `ImportBatchRow` + pembacaan `GET /visit/import-batches/:id`**
+   setelah uji kering. Respons `import?dry_run=1` tidak membawa field nomor HP
+   per baris dan selalu melaporkan `created=0`, sedangkan WO mewajibkan
+   peringatan baris tanpa HP. Endpoint batch report sudah ada (read-only,
+   guard `visit.read`) — tidak ada endpoint baru.
+3. **Summary uji kering menampilkan "Siap diimpor N"** (`total - rejected`),
+   bukan "Dibuat 0", karena dry-run hanya staging. Label commit tetap memakai
+   `created/skipped/rejected` asli dari backend.
+
+### Bukti pengujian
+
+- `npx tsc -b` bersih; `npm run build` hijau.
+- Playwright (SPA ter-deploy via Tailscale): AC-1 unduh xlsx & csv, AC-2
+  dry-run (Total 3 / Siap diimpor 2 / Ditolak 1) + peringatan tanpa HP +
+  konfirmasi eksplisit, AC-3 import dua kali → `created=0, skipped=2`,
+  AC-4 baris baru tampil di `/visits`.
+- RBAC: viewer → tombol Import & tombol uji kering tidak ada, seksi impor
+  diganti pesan izin; akun tanpa `visit.read` → guard 403.
+- Dry-run tidak menulis: jumlah baris visit tetap sebelum/sesudah.
+- Data uji & akun uji dibersihkan kembali ke baseline.

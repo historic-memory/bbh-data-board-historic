@@ -195,3 +195,34 @@ docs/swagger/swagger.json                                  → berisi /select DA
 Server container di-restart (`kill -9 <pid>` + `nohup ./bin/server`) agar endpoint
 baru benar-benar aktif saat smoke — tanpa itu swagger sudah berubah tetapi route
 belum hidup.
+
+## Catatan Implementasi (Dev) — Wrap-up Dokumentasi (docs-only)
+
+- `docs/projects.md:26` — judul bagian 2 ditambah "(18 endpoint)" supaya jumlah
+  endpoint terbaca tanpa menghitung baris tabel; angka diverifikasi dengan
+  `grep -cE '^\| (GET|POST|PATCH|DELETE) '` pada blok tabel (hasil: 18).
+- `docs/projects.md:43` — baris endpoint `POST /quotations/:quotation_id/unselect`
+  ditambahkan tepat SETELAH `select` agar pasangan pilihan/batal-pilihan terbaca
+  berurutan; guard `write` dan tiga konsekuensi (kembali `masuk`; project
+  `menunggu_penawaran` hanya dari `disetujui`; 400 bila bukan terpilih atau
+  project `selesai`/`dibatalkan` per D-8) diringkas dalam satu sel.
+- `docs/projects.md:82` — daftar endpoint yang mengembalikan **agregat** ditambah
+  `unselect`; tanpa ini pembaca bisa mengira respons-nya baris tunggal lalu lupa
+  me-refresh `GET /:id` (jebakan yang sudah tercatat untuk mutasi anak).
+- `docs/projects.md:102` — langkah alur disisipkan sebagai **langkah 6
+  "Batalkan pilihan" (opsional)** dan nomor 6–8 lama bergeser jadi 7–9; sifat
+  opsional ditulis eksplisit agar alur utama (pilih → eksekusi) tidak terlihat
+  wajib melewati deselect.
+- `docs/projects.md:128` — peta transisi status diberi pasangan kebalikan:
+  `disetujui → menunggu_penawaran` hanya lewat `unselect`, bukan `PATCH`
+  (konsisten dengan larangan membuka jalur PATCH yang sudah ditegakkan kode).
+- `docs/projects.md:155` — semantik selisih TIDAK diubah (positif = hemat,
+  negatif = over, nol = pas); ditambah paragraf khusus `rab_total = 0`: Selisih
+  tampil `—` + teks netral, tanpa Alert over (temuan WO-05 #3, kini perilaku nyata
+  di `ProjectDetailPage.tsx`).
+- `docs/projects.md:170` — catatan usang "tidak ada endpoint deselect / keputusan
+  final" DIHAPUS dan diganti pernyataan bahwa pembatalan sah lewat `unselect`
+  sementara `PATCH` ke/dari `dipilih` tetap 400; batasan "program tanpa RAB
+  menampilkan Alert melebihi RAB" juga diganti karena sudah tidak berlaku.
+- Commit: `git add docs/projects.md` (path eksplisit; `-a` dilarang karena ada sesi
+  lain di working tree yang sama). Tanpa perubahan kode/API/UI pada wrap-up ini.

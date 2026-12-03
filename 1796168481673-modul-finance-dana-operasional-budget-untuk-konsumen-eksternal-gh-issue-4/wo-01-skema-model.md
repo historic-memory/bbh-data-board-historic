@@ -1,34 +1,40 @@
 ---
 title: 'WO-01: Skema finance_monthly_summary & model'
-description: 'Migrasi versioned plugins/finance/migrations/postgres: tabel finance_monthly_summary (branch_key, period YYYY-MM, expense_total bigint, collected_total bigint, unique(branch_key, period)); model Go + serializer JSON; skeleton plugin finance; tanpa CREATE TABLE di kode Go.'
+description: 'Skeleton plugin plugins/finance + migrasi versioned finance_monthly_summary (id UUIDv7 app-gen, branch_key, period YYYY-MM dengan CHECK format, expense/collected BIGINT >= 0, unique(branch_key, period)) + model Go ListResponse; registrasi bootstrap; tanpa CREATE TABLE di kode Go.'
 status: pending
 created: "2026-12-03"
 updated: "2026-12-03"
 ---
 # WO-01: Skema `finance_monthly_summary` & model
 
-## Tujuan
-Fondasi modul finance: skeleton plugin `finance` + tabel tunggal + model. Kontrak di SPEC D-1..D-2.
+Sumber kebenaran: SPEC §6.1–6.2 (DDL & struct di SPEC — **salin apa adanya, jangan improvasi**).
 
-## Working area
+## Working area (HANYA file ini)
 
-| File | Aksi | Catatan |
+| File | Aksi | Isi |
 |---|---|---|
-| `plugins/finance/plugin.go` | baru | Skeleton plugin (pola `plugins/warehouse/plugin.go`), route kosong dulu, wiring bootstrap menyusul di WO-02/03. |
-| `plugins/finance/migrations/postgres/<ts>_create_finance_monthly_summary.up.sql` | baru | Tabel `finance_monthly_summary`: `id` (uuid pk default gen_random_uuid()), `branch_key text not null`, `period text not null` (CHECK format `YYYY-MM`), `expense_total bigint not null default 0 check >= 0`, `collected_total bigint not null default 0 check >= 0`, `unique(branch_key, period)`. |
-| `plugins/finance/migrations/postgres/<ts>_create_finance_monthly_summary.down.sql` | baru | Drop tabel. |
-| `plugins/finance/model/models.go` | baru | Struct `FinanceMonthlySummary` + tag `db`/`json` (json: `branch_key`, `period`, `expense_total`, `collected_total`). |
+| `plugins/finance/plugin.go` | baru | Skeleton persis pola `plugins/warehouse/plugin.go`: struct `Plugin{db, svc, h}` (svc/h dulu `nil`-safe), `ID() = "finance"`, `RegisterServices`, `RegisterMiddleware` → `nil`, `RegisterRoutes` → stub kosong (diisi WO-02/03). Komentar header: "Package finance implements the operational-funds monthly summary module, per SPEC topic 1796168481673." |
+| `plugins/finance/migrations/postgres/2026_12_03_130000_create_finance_monthly_summary.up.sql` | baru | DDL persis SPEC §6.1 (termasuk constraint format periode, unique index, index `branch_key`). |
+| `plugins/finance/migrations/postgres/2026_12_03_130000_create_finance_monthly_summary.down.sql` | baru | `DROP TABLE IF EXISTS finance_monthly_summary;` (+ drop index implisit). |
+| `plugins/finance/model/models.go` | baru | Struct `FinanceMonthlySummary` + `ListResponse` persis SPEC §6.2. |
+| Bootstrap/registrasi plugin | edit minimal | Daftarkan plugin `finance` di tempat plugin lain didaftarkan (cari `warehouse.New()` di kode bootstrap, tirukan barisnya). Tidak ada perubahan lain. |
 
-## Ketentuan
+## Ketentuan ketat
 
-- **Tanpa** `CREATE TABLE` di kode Go — migrasi versioned saja (aturan repo).
-- `period` disimpan sebagai `text` `YYYY-MM` (bukan date) agar kontrak JSON langsung 1:1 dengan konsumen.
-- Nilai uang `bigint` IDR integer tanpa desimal (SPEC D-6).
-- `branch_key` bukan FK (SPEC D-7).
-- Skeleton plugin **belum** terdaftar di bootstrap bila menyebabkan route konflik; daftarkan minimal agar build hijau.
+- PK `id` = **TEXT UUID v7 yang dibuat aplikasi, TANPA DEFAULT DB** (konvensi repo; lihat komentar migrasi `wh_core_tables`).
+- `period` TEXT dengan CHECK regex `^[0-9]{4}-(0[1-9]|1[0-2])$` — bukan tipe date (kontrak JSON 1:1).
+- Tabel ini **berbeda sadar** dari konvensi `warehouse`: membawa `branch_key` eksplisit karena diinput terpusat per cabang (SPEC D-7). JANGAN menghapus kolom itu demi "konsistensi konvensi".
+- **Tanpa** seed data, **tanpa** tabel kedua, **tanpa** kolom ekstra (no `note`, no `category`, no `direction`).
+- `go build ./...`, `go test ./...` hijau sebelum commit.
+
+## Dilarang (di luar scope WO ini)
+
+- Membuat handler/route/CLI apapun (WO-02/03).
+- Menyentuh `plugins/auth/**`, `plugins/warehouse/**`, atau file bootstrap di luar baris registrasi.
+- Menambah test table-driven besar — cukup test unik constraint + format periode via migrasi di DB lokal.
 
 ## Acceptance
 
-- Migrasi up/down jalan bersih di Postgres lokal.
-- Unique constraint menolak duplikat `(branch_key, period)`.
-- `go build ./...` dan `go test ./...` hijau.
+1. Migrasi up → tabel terbentuk; down → terhapus; up/down/up bersih di Postgres lokal.
+2. Insert `(jogja, 2026-11)` dua kali → error unique; insert `2026-13` → error CHECK; insert nilai negatif → error CHECK.
+3. Build + test hijau; satu commit `feat(finance): WO-01 skeleton plugin + migrasi finance_monthly_summary` (tanpa push).

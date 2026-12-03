@@ -20,16 +20,19 @@ Sumber kontrak: `.historic/1796168481673-modul-finance-dana-operasional-budget-u
 
 ## Aturan untuk Dev Agent
 
-- **Baca SPEC dulu** — semua keputusan (D-1..D-8) final; jangan mengubah kontrak `{items, total}`, granularitas bulanan, atau nama scope tanpa keputusan owner.
-- **Pola acuan**: salin struktur dari `plugins/warehouse` (migrasi, handler, service, scope) — jangan menemukan pola baru.
-- **Jangan buat** tabel ledger/budget; itu out of scope eksplisit (SPEC §4).
-- Guard PAT & JWT admin **tidak saling menerima** (topic `1796036854060` D-14); endpoint PAT GET-only.
-- `CREATE TABLE` hanya di migrasi versioned, nol di kode Go.
+- **Baca SPEC dulu** — kontrak & lampiran teknis (§6: DDL, struct, rute, payload, matriks error, seed SQL) **terikat implementasi**: salin, jangan improvasi.
+- **Scope ketat**: setiap WO punya tabel "Working area (HANYA file ini)" + daftar "Dilarang". Menyentuh file di luar itu = peluang review ditolak.
+- **Out of scope absolut** (SPEC §4): tabel ledger, tabel budgets, segmen ingest/importer, UI admin web, edit `plugins/auth/middleware/**`, endpoint kedua, push ke remote.
+- **Pola acuan**: salin struktur dari `plugins/warehouse` (plugin.go, handler `ListResponse`, guard, CLI) — jangan menemukan pola baru.
+- Guard PAT & JWT admin tidak saling menerima (topic `1796036854060` D-14); read = dispatcher `RequireReadAccess` (JWT **atau** PAT), mutasi = JWT-only.
+- `CREATE TABLE` hanya di migrasi versioned; PK TEXT UUID v7 dibuat aplikasi tanpa DEFAULT DB.
 - Urutan kerja: WO-01 → WO-02 → WO-03 → WO-04 (masing-masing satu commit terpisah, commit **tanpa push**).
+- Menemui temuan di luar keputusan (mis. guard perlu perubahan) → **berhenti, laporkan ke Manager**, jangan patch sendiri.
 
 ## Definisi Selesai (DoD)
 
-- `GET /api/admin/finance/monthly-summary` mengembalikan `{items, total}` berisi semua cabang, dengan JWT admin maupun PAT scope `finance.read` (dua jalur terpisah).
-- Admin dapat meng-input/ubah data per `branch_key+period` dari endpoint admin.
-- Scope `finance.read`/`finance.write` ter-seed di tabel permissions via migrasi.
+- `GET /api/admin/finance/monthly-summary` mengembalikan `{items, total}` berisi semua cabang, dengan JWT admin (scope `finance.read`) maupun PAT scope `finance.read` — satu route, dua jalur terpisah.
+- Admin dapat meng-input/ubah data per `branch_key+period` via POST upsert (JWT `finance.write`).
+- Scope `finance.read`/`finance.write` ter-seed via migrasi `auth`; grup admin/viewer terisi.
+- PAT GET-only terbukti lewat test (mutasi ditolak); audit & rate limit dari guard existing menyala.
 - Dokumentasi & swagger konsisten dengan implementasi.

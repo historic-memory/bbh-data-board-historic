@@ -1,7 +1,7 @@
 id: "1796168481673"
 title: 'Modul Finance — Dana Operasional & Budget untuk Konsumen Eksternal (gh issue #4)'
 created: "2026-12-01"
-updated_at: "2026-12-10T13:53:48Z"
+updated_at: "2026-12-10T13:57:12Z"
 extends: "1796036854060"
 files:
     - id: 01a23b3b-8dcd-759f-9914-83a9a7698e20
@@ -32,6 +32,6 @@ files:
     - id: 01a23b3b-9052-7c6b-9e32-173636d0bf88
       path: work-order.md
       type: file
-      status: progress
-      updated_at: "2026-12-10T13:53:48Z"
+      status: complete
+      updated_at: "2026-12-10T13:57:12Z"
 assets: []

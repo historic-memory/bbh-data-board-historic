@@ -1,7 +1,7 @@
 ---
 title: 'Work Order (Master Index): Modul Finance — Ringkasan Dana Operasional Bulanan per Cabang'
 description: 'Master index WO modul finance (gh issue #4 v2): tabel finance_monthly_summary, admin CRUD manual, endpoint PAT GET-only scope finance.read, dokumentasi. Pola acuan: plugin warehouse + guard PAT dari topic 1796036854060.'
-status: progress
+status: complete
 created: "2026-12-03"
 updated: "2026-12-10"
 ---

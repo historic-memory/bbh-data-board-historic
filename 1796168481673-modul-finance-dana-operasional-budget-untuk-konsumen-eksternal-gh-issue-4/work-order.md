@@ -16,7 +16,7 @@ Sumber kontrak: `.historic/1796168481673-modul-finance-dana-operasional-budget-u
 | [WO-01](wo-01-skema-model.md) | Skema `finance_monthly_summary` & model | complete | Migrasi versioned `plugins/finance`, unique `(branch_key, period)`, model Go JSON serializer. |
 | [WO-02](wo-02-admin-crud.md) | Admin CRUD manual (JWT) | complete | GET/POST/PATCH/DELETE upsert per `branch_key+period`, guard `finance.write`, CLI console opsional. |
 | [WO-03](wo-03-pat-endpoint-scope.md) | Endpoint PAT + seed scope `finance.read` | complete | Seed scope via migrasi `auth`, route PAT GET-only, envelope `{items, total}`, audit via guard existing. |
-| [WO-04](wo-04-docs-swagger.md) | Dokumentasi & swagger | pending | `docs/finance.md`, swagger parity, rebuild console. |
+| [WO-04](wo-04-docs-swagger.md) | Dokumentasi & swagger | complete | `docs/finance.md` (force-add, `docs/` gitignored), swagger finance 2 path/4 ops + `{items,total}` (byte-identik), console rebuild **dilewati** (CLI ditunda). |
 
 ## Aturan untuk Dev Agent
 

@@ -1,9 +1,9 @@
 ---
 title: 'WO-03: Seed scope finance.read/finance.write + jalur PAT'
-description: 'Migrasi seed permission finance.read/finance.write di plugins/auth (idempoten, pola resident_permissions); verifikasi jalur PAT GET-only di route finance via RequireReadAccess (dispatcher topic 1796036854060) + test 200/403/401/429; tanpa edit middleware.'
-status: pending
+description: Migrasi seed permission finance.read/finance.write di plugins/auth (idempoten, pola resident_permissions); verifikasi jalur PAT GET-only di route finance via RequireReadAccess (dispatcher topic 1796036854060) + test 200/403/401/429; tanpa edit middleware.
+status: complete
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-10"
 ---
 # WO-03: Seed scope + jalur PAT
 

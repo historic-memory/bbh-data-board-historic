@@ -1,9 +1,9 @@
 ---
 title: 'WO-01: Skema finance_monthly_summary & model'
-description: 'Skeleton plugin plugins/finance + migrasi versioned finance_monthly_summary (id UUIDv7 app-gen, branch_key, period YYYY-MM dengan CHECK format, expense/collected BIGINT >= 0, unique(branch_key, period)) + model Go ListResponse; registrasi bootstrap; tanpa CREATE TABLE di kode Go.'
-status: pending
+description: Skeleton plugin plugins/finance + migrasi versioned finance_monthly_summary (id UUIDv7 app-gen, branch_key, period YYYY-MM dengan CHECK format, expense/collected BIGINT >= 0, unique(branch_key, period)) + model Go ListResponse; registrasi bootstrap; tanpa CREATE TABLE di kode Go.
+status: complete
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-10"
 ---
 # WO-01: Skema `finance_monthly_summary` & model
 

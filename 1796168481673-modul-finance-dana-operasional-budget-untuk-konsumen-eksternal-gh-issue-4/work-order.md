@@ -3,7 +3,7 @@ title: 'Work Order (Master Index): Modul Finance — Ringkasan Dana Operasional 
 description: 'Master index WO modul finance (gh issue #4 v2): tabel finance_monthly_summary, admin CRUD manual, endpoint PAT GET-only scope finance.read, dokumentasi. Pola acuan: plugin warehouse + guard PAT dari topic 1796036854060.'
 status: progress
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-10"
 ---
 # Work Order (Master Index): Modul Finance
 
@@ -13,9 +13,9 @@ Sumber kontrak: `.historic/1796168481673-modul-finance-dana-operasional-budget-u
 
 | WO | Judul | Status | Ringkas |
 |---|---|---|---|
-| [WO-01](wo-01-skema-model.md) | Skema `finance_monthly_summary` & model | pending | Migrasi versioned `plugins/finance`, unique `(branch_key, period)`, model Go JSON serializer. |
-| [WO-02](wo-02-admin-crud.md) | Admin CRUD manual (JWT) | pending | GET/POST/PATCH/DELETE upsert per `branch_key+period`, guard `finance.write`, CLI console opsional. |
-| [WO-03](wo-03-pat-endpoint-scope.md) | Endpoint PAT + seed scope `finance.read` | pending | Seed scope via migrasi `auth`, route PAT GET-only, envelope `{items, total}`, audit via guard existing. |
+| [WO-01](wo-01-skema-model.md) | Skema `finance_monthly_summary` & model | complete | Migrasi versioned `plugins/finance`, unique `(branch_key, period)`, model Go JSON serializer. |
+| [WO-02](wo-02-admin-crud.md) | Admin CRUD manual (JWT) | complete | GET/POST/PATCH/DELETE upsert per `branch_key+period`, guard `finance.write`, CLI console opsional. |
+| [WO-03](wo-03-pat-endpoint-scope.md) | Endpoint PAT + seed scope `finance.read` | complete | Seed scope via migrasi `auth`, route PAT GET-only, envelope `{items, total}`, audit via guard existing. |
 | [WO-04](wo-04-docs-swagger.md) | Dokumentasi & swagger | pending | `docs/finance.md`, swagger parity, rebuild console. |
 
 ## Aturan untuk Dev Agent

@@ -1,9 +1,9 @@
 ---
 title: 'WO-02: Admin CRUD manual (JWT, guard finance.write)'
 description: 'Service + handler CRUD admin untuk finance_monthly_summary: list (filter branch_key/period, sort period DESC), detail :id, upsert by (branch_key, period), delete; guard RequireWriteAccess finance.write; CLI console finance summary opsional; test upsert & validasi.'
-status: pending
+status: complete
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-10"
 ---
 # WO-02: Admin CRUD manual (JWT)
 

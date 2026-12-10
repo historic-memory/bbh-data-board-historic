@@ -1,9 +1,9 @@
 ---
 title: 'SPEC: Modul Finance — Ringkasan Dana Operasional Bulanan per Cabang (gh issue #4)'
 description: 'Modul finance minimal untuk konsumen eksternal bbh-data-front (gh issue #4 v2): satu tabel finance_monthly_summary (branch_key, period, expense_total, collected_total), input manual admin, endpoint PAT GET-only dengan scope finance.read, envelope {items, total}. Termasuk lampiran teknis: DDL, struct Go, rute, matriks error.'
-status: draft
+status: complete
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-10"
 ---
 # SPEC: Modul Finance — Ringkasan Dana Operasional Bulanan per Cabang
 

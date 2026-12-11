@@ -21,6 +21,6 @@ files:
     - id: 01a262dc-f801-724b-aca6-6cff7fa8990a
       path: wo-03-resilience-container-app.md
       type: file
-      status: create
+      status: pending
       updated_at: "2026-12-11T02:10:09Z"
 assets: []

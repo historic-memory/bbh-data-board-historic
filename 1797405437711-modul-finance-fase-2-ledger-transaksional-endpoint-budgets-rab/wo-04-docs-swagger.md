@@ -7,7 +7,7 @@ updated: "2026-12-16"
 ---
 # WO-04: Dokumentasi & swagger
 
-Sumber: SPEC fase 2 (seluruh); `docs/finance.md` fase 1 sebagai pola.
+Sumber: SPEC fase 2 (seluruh); `docs/finance.md` fase 1 sebagai pola. Prasyarat: WO-01..WO-03 selesai.
 
 ## Working area (HANYA file ini)
 
@@ -21,7 +21,7 @@ Sumber: SPEC fase 2 (seluruh); `docs/finance.md` fase 1 sebagai pola.
 
 - Contoh payload pakai `branch_key` riil (`java-children`, `bali`, ...) — jangan nilai fiktif baru; angka ilustratif boleh, beri label.
 - `docs/` gitignored → force-add pola repo (seperti commit WO-04 fase 1).
-- Swagger verify byte-identik (kanonik container app) seperti WO-04 fase 1.
+- Swagger verify byte-identik (kanonik container app) seperti WO-04 fase 1: `bash build.sh --verify-docs` → BUILD OK, manifest sama.
 
 ## Dilarang
 
@@ -34,3 +34,9 @@ Sumber: SPEC fase 2 (seluruh); `docs/finance.md` fase 1 sebagai pola.
 - [ ] Swagger menampilkan rute ledger + budgets parity dengan schema.
 - [ ] Console rebuild: lewati + catat (CLI ditunda).
 - [ ] Satu commit `docs(finance): WO-04 fase 2 ledger + budgets` (tanpa push).
+
+## Implementation log (WAJIB diisi selama eksekusi)
+
+> Diisi Dev Agent selama pengerjaan — jangan menunggu selesai. Format bebas: tanggal, langkah, keputusan kecil, hasil test, kendala.
+
+- (belum ada)

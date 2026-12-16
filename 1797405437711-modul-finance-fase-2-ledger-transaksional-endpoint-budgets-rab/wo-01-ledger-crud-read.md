@@ -26,8 +26,10 @@ Sumber kebenaran: SPEC fase 2 §2 (data model), §3.1–3.2 (API), Q1–Q4.
 - Rute: `POST/PATCH/DELETE /api/admin/finance/ledger[/:id]` → JWT-only, guard `RequireWriteAccess finance.write`. `GET /api/admin/finance/ledger` + `GET /:id` → `RequireReadAccess finance.read` (JWT **atau** PAT).
 - List: envelope `{items,total}`; query `branch_key`, `direction`, `limit`, `offset`, opsional `from`/`to`; sort default `date DESC`. Validasi: direction invalid → 400; date invalid → 400; limit/offset tidak valid → 400.
 - Item shape: `{id, branch_key, date, description, amount, direction, sumber, created_at, updated_at}`.
-- Pola salin dari WO-02 fase 1 (monthly-summary) — jangan menciptakan pola baru.
-- Registrasi rute dicek tidak bentrok dengan rute finance existing.
+- Pola salin dari WO-02 fase 1 (monthly-summary) — jangan menciptakan pola baru: middleware `read := middleware.RequireReadAccess(authSvc, "finance.read")` / `write := middleware.RequireWriteAccess(authSvc, "finance.write")` sudah ada di `RegisterRoutes` (`plugin.go` 75–76); daftarkan grup baru `api.Group("/admin/finance/ledger")` (jangan bentrok dengan grup `/admin/finance/monthly-summary`).
+- DDL mengikuti gaya migrasi existing (`2026_12_03_130000_create_finance_monthly_summary.up.sql`): komentar header, nama constraint `ck_finance_*`; `down.sql` = DROP TABLE.
+- Validasi input (400): `date` format `YYYY-MM-DD`; `direction` hanya `IN`/`OUT`; `branch_key` & `description` non-kosong; `amount` >= 0. List query: `limit` default 50 maks 200, `offset` default 0; `from`/`to` format `YYYY-MM-DD`.
+- Envelope list: pakai `model.ListResponse` (`{items,total}`) + helper ala `listResponse` di `handlers.go` (buat helper untuk tipe ledger).
 
 ## Dilarang
 
@@ -43,3 +45,9 @@ Sumber kebenaran: SPEC fase 2 §2 (data model), §3.1–3.2 (API), Q1–Q4.
 - [ ] Read via PAT `finance.read` → 200; tanpa scope → 403; tanpa token → 401.
 - [ ] Validasi 400 (direction/date/limit invalid).
 - [ ] Test lolos; satu commit `feat(finance): WO-01 fase 2 ledger entries CRUD + read` (tanpa push).
+
+## Implementation log (WAJIB diisi selama eksekusi)
+
+> Diisi Dev Agent selama pengerjaan — jangan menunggu selesai. Format bebas: tanggal, langkah, keputusan kecil, hasil test, kendala.
+
+- (belum ada)

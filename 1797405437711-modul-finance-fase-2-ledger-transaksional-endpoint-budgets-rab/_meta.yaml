@@ -1,7 +1,7 @@
 id: "1797405437711"
 title: Modul Finance Fase 2 — Ledger Transaksional & Endpoint Budgets (RAB)
 created: "2026-12-16"
-updated_at: "2026-12-16T07:28:26Z"
+updated_at: "2026-12-16T07:38:15Z"
 extends: "1796168481673"
 files:
     - id: 01a27db6-86c1-702e-9f84-efa0f010da06
@@ -13,27 +13,27 @@ files:
       path: work-order.md
       type: file
       status: create
-      updated_at: "2026-12-16T07:28:26Z"
+      updated_at: "2026-12-16T07:38:15Z"
     - id: 01a27dbf-0732-7936-af26-1c5e288f5f7a
       path: wo-01-ledger-crud-read.md
       type: file
       status: create
-      updated_at: "2026-12-16T07:28:26Z"
+      updated_at: "2026-12-16T07:38:15Z"
     - id: 01a27dbf-0921-79a7-ac27-41542f1661ae
       path: wo-02-derivasi-summary.md
       type: file
       status: create
-      updated_at: "2026-12-16T07:28:26Z"
+      updated_at: "2026-12-16T07:38:15Z"
     - id: 01a27dbf-0ad8-7e3e-9da0-6bf7fa3f256e
       path: wo-03-budgets-endpoint.md
       type: file
       status: create
-      updated_at: "2026-12-16T07:28:26Z"
+      updated_at: "2026-12-16T07:38:15Z"
     - id: 01a27dbf-0cb5-7d60-bea2-b11e6b8fec0a
       path: wo-04-docs-swagger.md
       type: file
       status: create
-      updated_at: "2026-12-16T07:28:26Z"
+      updated_at: "2026-12-16T07:38:15Z"
 assets:
     - path: .trash-delete-file-2033679-1797405998860530208
       type: trash-delete-file-2033679-1797405998860530208

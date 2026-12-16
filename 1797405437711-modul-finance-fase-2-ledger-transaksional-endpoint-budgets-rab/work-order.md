@@ -27,6 +27,11 @@ Sumber kontrak: `.historic/1797405437711-modul-finance-fase-2-ledger-transaksion
 - Guard: read = `RequireReadAccess finance.read` (JWT **atau** PAT); mutasi = JWT-only (PAT `stb_…` hanya `*.read`).
 - Menemui temuan di luar keputusan (mis. perlu ubah kontrak monthly-summary) → **berhenti, laporkan ke Manager**, jangan patch sendiri.
 
+## Aturan tambahan dari Manager (WAJIB)
+
+- **FOKUS working order:** Dev hanya menganalisa dan mengeksekusi isi WO yang sedang dikerjakan + file yang tertulis di "Working area". **DILARANG** menganalisa, mengeksplorasi, atau mendesain di luar working order. Menemui sesuatu di luar keputusan → **STOP, laporkan ke Manager**, jangan patch sendiri.
+- **LOG implementasi WAJIB:** isi bagian `## Implementation log` di file WO yang sedang dikerjakan **selama eksekusi** (bukan di akhir). Eksekusi tanpa log = DoD gagal.
+
 ## Definisi Selesai (DoD)
 
 - Ledger CRUD + read berjalan sesuai D2 (filter/sort/pagination; PAT read, mutasi JWT-only).

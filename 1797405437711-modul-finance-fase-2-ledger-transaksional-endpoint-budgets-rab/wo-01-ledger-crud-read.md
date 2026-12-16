@@ -1,7 +1,7 @@
 ---
 title: 'WO-01 (fase 2): Ledger finance_ledger_entries — tabel, CRUD admin, read PAT'
 description: 'Migrasi versioned finance_ledger_entries; CRUD admin JWT finance.write (POST/PATCH/DELETE); read list+detail JWT atau PAT finance.read (envelope {items,total}, limit/offset, sort date DESC, filter branch_key+direction+range); tests.'
-status: pending
+status: progress
 created: "2026-12-16"
 updated: "2026-12-16"
 ---
@@ -51,3 +51,19 @@ Sumber kebenaran: SPEC fase 2 §2 (data model), §3.1–3.2 (API), Q1–Q4.
 > Diisi Dev Agent selama pengerjaan — jangan menunggu selesai. Format bebas: tanggal, langkah, keputusan kecil, hasil test, kendala.
 
 - (belum ada)
+
+### 2026-12-16 — Eksekusi WO-01
+- `plugins/finance/migrations/postgres/2026_12_16_100000_create_finance_ledger_entries.up.sql`: DDL `finance_ledger_entries` sesuai SPEC §2 — `id TEXT PK` (tanpa DEFAULT, UUIDv7 app), `date DATE`, `amount BIGINT` + CHECK `ck_finance_ledger_amount_non_negative`, `direction` + CHECK `ck_finance_ledger_direction` (IN/OUT), `sumber TEXT NULL`, index `(branch_key, date DESC)` dan `(date DESC)`; tanpa unique. `down.sql` = DROP TABLE.
+- `plugins/finance/model/models.go:59`: tipe `Date` (scan DATE → `YYYY-MM-DD` JSON, `sql.Scanner`/`driver.Valuer`) supaya kontrak field `date` tetap date-only (Q1).
+- `plugins/finance/model/models.go:118`: `FinanceLedgerEntry` (shape `{id, branch_key, date, description, amount, direction, sumber, created_at, updated_at}`) + `LedgerListResponse` `{items,total}`.
+- `plugins/finance/services/ledger.go:76`: `normalizeLedgerInput` — validasi branch/description non-kosong, date `YYYY-MM-DD`, direction IN/OUT, amount >= 0, sumber blank → NULL (400 field-level).
+- `plugins/finance/services/ledger.go:103`: `ListLedger` — filter `branch_key`/`direction`/`from`/`to`, limit default 50 maks 200, offset 0, sort `date DESC, created_at DESC, id DESC`, total seluruh baris cocok; validasi query (direction/date/limit/offset invalid → `ErrInvalid`).
+- `plugins/finance/services/ledger.go:173`: `GetLedger` id absen → `ErrNotFound` (404).
+- `plugins/finance/services/ledger.go:192`: `CreateLedger` — insert eksplisit id app-generated; belum ada derivasi (WO-02).
+- `plugins/finance/services/ledger.go:213`: `UpdateLedger` — patch parsial map, validasi field, `updated_at` di-set eksplisit, id absen → `ErrNotFound`.
+- `plugins/finance/services/ledger.go:274`: `DeleteLedger` — `RowsAffected==0` → `ErrNotFound`.
+- `plugins/finance/handlers/handlers.go:237`: 5 handler ledger + anotasi swagger; parsing `limit`/`offset` query invalid → 400; envelope list via `ledgerListResponse`.
+- `plugins/finance/plugin.go:87`: grup `/admin/finance/ledger` — GET list/detail `RequireReadAccess finance.read` (JWT/PAT), POST/PATCH/DELETE `RequireWriteAccess finance.write` (JWT-only; PAT 403).
+- `plugins/finance/services/ledger_db_test.go`: test CRUD/validasi, filter/range/sort/pagination, patch pindah tanggal, JSON date.
+- `plugins/finance/ledger_pat_test.go`: test guard route — PAT read 200, scope salah 403, tanpa token 401, PAT mutasi 403, viewer/JWT write, validasi 400, detail 404.
+- Migrasi diterapkan di DB dev (`console migrate up --plugin finance`) → `finance applied 2026_12_16_100000_create_finance_ledger_entries`; test `go test ./plugins/finance/...` PASS (semua DB test RUN, tidak skip). Commit kode: `2d744ff`.

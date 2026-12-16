@@ -1,7 +1,7 @@
 ---
 title: 'Work Order (Master Index): Modul Finance Fase 2 — Ledger Transaksional + Endpoint Budgets'
 description: 'Master index WO fase 2 (topic extends 1796168481673): finance_ledger_entries + CRUD/read API, derivasi monthly-summary, endpoint budgets RAB projects, docs+swagger. Kontrak: 01-spec-fase-2.md (Q1–Q9 closed).'
-status: progress
+status: complete
 created: "2026-12-16"
 updated: "2026-12-16"
 ---

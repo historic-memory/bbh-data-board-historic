@@ -1,7 +1,7 @@
 id: "1795514642792"
 title: BBH Branch Instances — 4 Cabang Non-Bali
 created: "2026-11-24"
-updated_at: "2026-12-11T02:10:09Z"
+updated_at: "2026-12-16T07:07:41Z"
 files:
     - id: 01a20d06-f0d6-7fae-84eb-e7c4949796f2
       path: konteks.md
@@ -21,6 +21,6 @@ files:
     - id: 01a262dc-f801-724b-aca6-6cff7fa8990a
       path: wo-03-resilience-container-app.md
       type: file
-      status: pending
-      updated_at: "2026-12-11T02:10:09Z"
+      status: complete
+      updated_at: "2026-12-16T07:07:41Z"
 assets: []

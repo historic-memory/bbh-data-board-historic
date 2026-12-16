@@ -1,7 +1,7 @@
 id: "1797405437711"
 title: Modul Finance Fase 2 — Ledger Transaksional & Endpoint Budgets (RAB)
 created: "2026-12-16"
-updated_at: "2026-12-16T08:17:41Z"
+updated_at: "2026-12-16T08:25:19Z"
 extends: "1796168481673"
 files:
     - id: 01a27db6-86c1-702e-9f84-efa0f010da06
@@ -22,8 +22,8 @@ files:
     - id: 01a27dbf-0ad8-7e3e-9da0-6bf7fa3f256e
       path: wo-03-budgets-endpoint.md
       type: file
-      status: pending
-      updated_at: "2026-12-16T07:38:15Z"
+      status: progress
+      updated_at: "2026-12-16T08:25:19Z"
     - id: 01a27dbf-0cb5-7d60-bea2-b11e6b8fec0a
       path: wo-04-docs-swagger.md
       type: file

@@ -1,7 +1,7 @@
 ---
 title: 'WO-03 (fase 2): Endpoint budgets — RAB projects + ledger IN'
 description: 'GET /api/admin/finance/budgets?project_id&branch_key (finance.read JWT/PAT, GET-only): {target_budget, funds_raised, progress, is_active} dari data RAB projects (via service layer) + Σ ledger IN; tests.'
-status: progress
+status: complete
 created: "2026-12-16"
 updated: "2026-12-16"
 ---

@@ -1,7 +1,7 @@
 ---
 title: 'WO-02 (fase 2): Derivasi monthly-summary dari ledger'
 description: 'Recompute monthly-summary (derived) setiap ledger berubah; manual upsert monthly-summary 409 untuk periode yang sudah punya entri ledger; kontrak & shape monthly-summary Phase 1 tidak berubah; test regresi.'
-status: progress
+status: complete
 created: "2026-12-16"
 updated: "2026-12-16"
 ---

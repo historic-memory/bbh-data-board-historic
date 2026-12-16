@@ -13,10 +13,10 @@ Sumber kontrak: `.historic/1797405437711-modul-finance-fase-2-ledger-transaksion
 
 | WO | Judul | Status | Ringkas |
 |---|---|---|---|
-| [WO-01](wo-01-ledger-crud-read.md) | Ledger: tabel + CRUD admin + read PAT | pending | Migrasi `finance_ledger_entries`, CRUD JWT `finance.write`, read list+detail `finance.read` (JWT/PAT), envelope `{items,total}`, filter/sort/pagination |
-| [WO-02](wo-02-derivasi-summary.md) | Derivasi monthly-summary dari ledger | pending | Recompute summary saat ledger berubah; manual upsert 409 untuk periode ber-ledger; kontrak Phase 1 tidak berubah |
-| [WO-03](wo-03-budgets-endpoint.md) | Endpoint budgets (RAB projects) | pending | `GET /api/admin/finance/budgets?project_id&branch_key` — `{target_budget, funds_raised, progress, is_active}` |
-| [WO-04](wo-04-docs-swagger.md) | Dokumentasi & swagger | pending | `docs/finance.md` fase 2 + swagger parity |
+| [WO-01](wo-01-ledger-crud-read.md) | Ledger: tabel + CRUD admin + read PAT | complete | Migrasi `finance_ledger_entries`, CRUD JWT `finance.write`, read list+detail `finance.read` (JWT/PAT), envelope `{items,total}`, filter/sort/pagination |
+| [WO-02](wo-02-derivasi-summary.md) | Derivasi monthly-summary dari ledger | complete | Recompute summary saat ledger berubah; manual upsert 409 untuk periode ber-ledger; kontrak Phase 1 tidak berubah |
+| [WO-03](wo-03-budgets-endpoint.md) | Endpoint budgets (RAB projects) | complete | `GET /api/admin/finance/budgets?project_id&branch_key` — `{target_budget, funds_raised, progress, is_active}` |
+| [WO-04](wo-04-docs-swagger.md) | Dokumentasi & swagger | complete | `docs/finance.md` fase 2 + swagger parity |
 
 ## Aturan untuk Dev Agent
 
@@ -38,3 +38,11 @@ Sumber kontrak: `.historic/1797405437711-modul-finance-fase-2-ledger-transaksion
 - Derivasi: ledger berubah → monthly-summary periode ter-update; kontrak Phase 1 identik; manual upsert periode ber-ledger → 409.
 - Budgets endpoint mengembalikan `{target_budget, funds_raised, progress, is_active}`.
 - `docs/finance.md` + swagger parity konsisten.
+
+
+## Bukti eksekusi Dev (2026-12-16)
+
+- WO-01 commit `2d744ff` — migrasi `finance_ledger_entries` + model/service/handler/rute ledger + test service & guard PAT/JWT.
+- WO-02 commit `f559b9b` — derivasi monthly-summary dalam transaksi ledger (dua periode saat date/branch pindah) + 409 manual upsert + test regresi.
+- WO-03 commit `8ccb3eb` — `GET /api/admin/finance/budgets` (projects via service layer, ledger IN, progress tasks, is_active) + test service/HTTP.
+- WO-04 commit `96c45ae` — `docs/finance.md` fase 2 + swagger parity (5 path/10 operasi finance; total 163/242/286; byte-identik); console CLI tetap ditunda.

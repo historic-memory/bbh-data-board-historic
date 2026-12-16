@@ -1,7 +1,7 @@
 ---
 title: 'WO-01 (fase 2): Ledger finance_ledger_entries — tabel, CRUD admin, read PAT'
 description: 'Migrasi versioned finance_ledger_entries; CRUD admin JWT finance.write (POST/PATCH/DELETE); read list+detail JWT atau PAT finance.read (envelope {items,total}, limit/offset, sort date DESC, filter branch_key+direction+range); tests.'
-status: progress
+status: complete
 created: "2026-12-16"
 updated: "2026-12-16"
 ---
